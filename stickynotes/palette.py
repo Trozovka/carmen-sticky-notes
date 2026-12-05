@@ -11,3 +11,6 @@ PALETTE = {
 }
 
 DEFAULT_COLOR = "yellow"
+
+# The name shown to the user (the key "gray" stays as it is in saved notes).
+COLOR_NAMES = {key: ("Grey" if key == "gray" else key.capitalize()) for key in PALETTE}

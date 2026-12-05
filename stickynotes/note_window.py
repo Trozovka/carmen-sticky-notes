@@ -1,16 +1,15 @@
-"""The individual sticky note window: frameless, always-on-top, rich text."""
+"""One note: a small window without a Windows frame, with rich text."""
 
 import time
 import uuid
 
-from PySide6.QtCore import QEvent, Qt, Signal
+from PySide6.QtCore import QRect, QSize, Qt, Signal
 from PySide6.QtGui import QAction, QFont, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
     QGraphicsDropShadowEffect,
     QHBoxLayout,
-    QLabel,
     QMenu,
     QTextEdit,
     QToolButton,
@@ -18,9 +17,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from . import APP_NAME, icons, theme
+from .chrome import DragHeader, EdgeResizer, connected_screens, main_screen, place_on_screen
 from .fonts import NOTE_FONT_FAMILY, NOTE_FONT_SIZE
-from .palette import DEFAULT_COLOR, PALETTE
+from .palette import COLOR_NAMES, DEFAULT_COLOR, PALETTE
 
+HEADER_ICON = QSize(18, 18)
 FONT_SIZES = [10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 56, 64, 72]
 DEFAULT_FONT_SIZE = NOTE_FONT_SIZE
 DEFAULT_FONT_FAMILY = NOTE_FONT_FAMILY
@@ -28,34 +30,8 @@ OLD_DEFAULT_FONT_SIZE = 12  # up to v1.4.0 (Calibri 12)
 FONT_VERSION = 2
 
 
-class _Header(QWidget):
-    """Drag handle strip. Owns its own mouse events so dragging never leaks
-    into the text body below it."""
-
-    def __init__(self, note_window, parent=None):
-        super().__init__(parent)
-        self._note_window = note_window
-        self._drag_offset = None
-
-    def mousePressEvent(self, event):
-        if event.button() == Qt.LeftButton:
-            self._drag_offset = event.globalPosition().toPoint() - self._note_window.pos()
-        super().mousePressEvent(event)
-
-    def mouseMoveEvent(self, event):
-        if self._drag_offset is not None and event.buttons() & Qt.LeftButton:
-            self._note_window.move(event.globalPosition().toPoint() - self._drag_offset)
-        super().mouseMoveEvent(event)
-
-    def mouseReleaseEvent(self, event):
-        if self._drag_offset is not None:
-            self._drag_offset = None
-            self._note_window.request_save()
-        super().mouseReleaseEvent(event)
-
-
 class NoteWindow(QWidget):
-    # Emitted when the window is closed (X, Alt+F4, etc.) — the note's data
+    # Emitted when the window is closed (X, Alt+F4, etc.): the note's data
     # is NOT deleted, just no longer shown. See delete_requested for that.
     window_closed = Signal(str)
     delete_requested = Signal(str)
@@ -73,17 +49,26 @@ class NoteWindow(QWidget):
         self._preferred_font_size = data.get("font_size", DEFAULT_FONT_SIZE)
         self._always_on_top = data.get("always_on_top", True)
 
-        self.setWindowTitle("I ❤ FOSS")
+        # "Last changed" moves only when the text or the colour really changes.
+        self._updated_at = data.get("updated_at") or time.time()
+        self._menu_tokens = theme.DAY
+        self._saved_geometry = None  # set by to_dict(); None = nothing to compare with yet
+        self._html_dirty = False
+
+        self.setWindowTitle(APP_NAME)
+        self.setWindowIcon(icons.app_icon())
         self.setWindowFlags(self._window_flags())
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_DeleteOnClose)
-        self.setMinimumSize(220, 180)
+        self.setMinimumSize(236, 180)  # every button stays in view at the smallest size
         self.resize(data.get("width", 260), data.get("height", 260))
         if "x" in data and "y" in data:
-            self.move(data["x"], data["y"])
+            # A place saved on a screen that is no longer connected: open on the main screen.
+            wanted = QRect(int(data["x"]), int(data["y"]), self.width(), self.height())
+            self.move(place_on_screen(wanted, connected_screens(), main_screen()))
 
         self._build_ui()
-        self._enable_edge_resize()
+        self._resizer = EdgeResizer(self, self._RESIZE_MARGIN)
         self._apply_color(self._color_key)
 
         if data.get("html"):
@@ -91,7 +76,13 @@ class NoteWindow(QWidget):
         self._use_note_font(first_time=data.get("font_v") != FONT_VERSION and bool(data))
         self._select_font_size(self._preferred_font_size)
 
-        self.body.textChanged.connect(self.request_save)
+        # The note as it is saved. The HTML is built again only after the text
+        # changed, never for a move or a resize.
+        self._html = self.body.toHtml()
+        self._html_dirty = False
+        self._saved_geometry = None
+
+        self.body.textChanged.connect(self._on_text_changed)
         self.body.cursorPositionChanged.connect(self._sync_toolbar_to_cursor)
 
     # ---------- UI construction ----------
@@ -125,24 +116,23 @@ class NoteWindow(QWidget):
 
         frame_layout.addWidget(self._build_toolbar())
 
+    def _header_button(self, tooltip):
+        button = QToolButton(self.header)
+        button.setIconSize(HEADER_ICON)
+        button.setToolTip(tooltip)
+        button.setAccessibleName(tooltip)
+        return button
+
     def _build_header(self):
-        self.header = _Header(self, self.frame)
+        self.header = DragHeader(self, on_moved=self._geometry_changed, parent=self.frame)
+        self.header.setObjectName("noteHeader")
         self.header.setFixedHeight(40)
         layout = QHBoxLayout(self.header)
-        layout.setContentsMargins(10, 4, 6, 4)
+        layout.setContentsMargins(8, 4, 6, 4)
+        layout.setSpacing(6)
 
-        self.title_label = QLabel("I ❤ FOSS", self.header)
-        title_font = QFont("Segoe UI", 14)
-        title_font.setLetterSpacing(QFont.PercentageSpacing, 105)
-        self.title_label.setFont(title_font)
-        layout.addWidget(self.title_label)
-
-        header_icon_font = QFont("Segoe UI", 15)
-
-        self.pin_btn = QToolButton(self.header)
-        self.pin_btn.setText("📌")
-        # The plain (one-colour) pin sign, so the button can show on and off by its colours.
-        self.pin_btn.setFont(QFont("Segoe UI Symbol", 13))
+        # The pin is always the first thing at the far left.
+        self.pin_btn = self._header_button("")
         self.pin_btn.setCheckable(True)
         self.pin_btn.setChecked(self._always_on_top)
         layout.addWidget(self.pin_btn)
@@ -150,24 +140,15 @@ class NoteWindow(QWidget):
 
         layout.addStretch(1)
 
-        self.new_btn = QToolButton(self.header)
-        self.new_btn.setText("+")
-        self.new_btn.setFont(header_icon_font)
-        self.new_btn.setToolTip("New note")
+        self.new_btn = self._header_button("New note")
         layout.addWidget(self.new_btn)
         self.new_btn.clicked.connect(self.new_note_requested.emit)
 
-        self.notes_list_btn = QToolButton(self.header)
-        self.notes_list_btn.setText("⋯")
-        self.notes_list_btn.setFont(header_icon_font)
-        self.notes_list_btn.setToolTip("Notes list")
+        self.notes_list_btn = self._header_button("Notes List")
         layout.addWidget(self.notes_list_btn)
         self.notes_list_btn.clicked.connect(self.notes_list_requested.emit)
 
-        self.close_btn = QToolButton(self.header)
-        self.close_btn.setText("✕")
-        self.close_btn.setFont(header_icon_font)
-        self.close_btn.setToolTip("Close (the note is kept; the bin below deletes it)")
+        self.close_btn = self._header_button("Close (the note is kept; the bin below deletes it)")
         layout.addWidget(self.close_btn)
         self.close_btn.clicked.connect(self.close)
 
@@ -177,6 +158,7 @@ class NoteWindow(QWidget):
         self.toolbar = QWidget(self.frame)
         layout = QHBoxLayout(self.toolbar)
         layout.setContentsMargins(6, 2, 6, 8)
+        layout.setSpacing(5)
 
         self.bold_btn = QToolButton(self.toolbar)
         self.bold_btn.setText("B")
@@ -184,6 +166,7 @@ class NoteWindow(QWidget):
         bold_font = QFont()
         bold_font.setBold(True)
         self.bold_btn.setFont(bold_font)
+        self.bold_btn.setFixedWidth(30)
         self.bold_btn.clicked.connect(self._toggle_bold)
         layout.addWidget(self.bold_btn)
 
@@ -193,10 +176,11 @@ class NoteWindow(QWidget):
         italic_font = QFont()
         italic_font.setItalic(True)
         self.italic_btn.setFont(italic_font)
+        self.italic_btn.setFixedWidth(30)
         self.italic_btn.clicked.connect(self._toggle_italic)
         layout.addWidget(self.italic_btn)
 
-        layout.addSpacing(8)
+        layout.addSpacing(4)
 
         self.size_combo = QComboBox(self.toolbar)
         self.size_combo.setFont(QFont("Segoe UI", 10))
@@ -207,13 +191,21 @@ class NoteWindow(QWidget):
         self.size_combo.currentIndexChanged.connect(self._apply_font_size)
         layout.addWidget(self.size_combo)
 
+        # The colour button: nobody finds a right-click.
+        self.color_btn = QToolButton(self.toolbar)
+        self.color_btn.setIconSize(HEADER_ICON)
+        self.color_btn.setToolTip("Colour of this note")
+        self.color_btn.setAccessibleName("Colour of this note")
+        self.color_btn.clicked.connect(self._show_color_menu)
+        layout.addWidget(self.color_btn)
+
         layout.addStretch(1)
 
         # The bin sits in the corner of every note, also at the smallest size.
         self.delete_btn = QToolButton(self.toolbar)
-        self.delete_btn.setText("🗑")
-        self.delete_btn.setFont(QFont("Segoe UI", 12))
+        self.delete_btn.setIconSize(HEADER_ICON)
         self.delete_btn.setToolTip("Delete this note")
+        self.delete_btn.setAccessibleName("Delete this note")
         self.delete_btn.clicked.connect(lambda: self.delete_requested.emit(self.note_id))
         layout.addWidget(self.delete_btn)
 
@@ -256,7 +248,7 @@ class NoteWindow(QWidget):
         return flags
 
     def _show_pin_state(self):
-        """Pinned: a dark button with a light pin. Not pinned: a pale pin in a dashed frame."""
+        """Pinned: a dark button with a light, upright pin. Not pinned: an outline pin, tilted, in a dashed frame."""
         on = self._always_on_top
         colors = PALETTE.get(self._color_key, PALETTE[DEFAULT_COLOR])
         self.pin_btn.setToolTip(
@@ -265,23 +257,19 @@ class NoteWindow(QWidget):
             else "Not pinned: other windows can cover this note. Click to pin it on top."
         )
         if on:
+            self.pin_btn.setIcon(icons.icon("pin_on", colors["body"]))
             self.pin_btn.setStyleSheet(
-                f"QToolButton {{ color: {colors['body']}; background-color: {colors['text']};"
-                f" border: 2px solid {colors['text']}; border-radius: 5px; padding: 1px 5px; }}"
+                f"QToolButton {{ background-color: {colors['text']};"
+                f" border: 2px solid {colors['text']}; border-radius: 6px; padding: 3px 5px; }}"
                 f"QToolButton:hover {{ background-color: {self._tint(colors['text'], 200)}; }}"
             )
         else:
+            self.pin_btn.setIcon(icons.icon("pin_off", colors["text"]))
             self.pin_btn.setStyleSheet(
-                f"QToolButton {{ color: {self._tint(colors['text'], 110)}; background-color: transparent;"
-                f" border: 2px dashed {self._tint(colors['text'], 90)}; border-radius: 5px; padding: 1px 5px; }}"
+                f"QToolButton {{ background-color: transparent;"
+                f" border: 2px dashed {self._tint(colors['text'], 110)}; border-radius: 6px; padding: 3px 5px; }}"
                 f"QToolButton:hover {{ background-color: {self._tint(colors['text'], 40)}; }}"
             )
-
-    def _fit_header(self):
-        """On a narrow note the title steps aside, so every button stays in view."""
-        buttons = (self.pin_btn, self.new_btn, self.notes_list_btn, self.close_btn)
-        room = self.width() - sum(b.sizeHint().width() + 6 for b in buttons) - 24
-        self.title_label.setVisible(room >= self.title_label.sizeHint().width())
 
     def _toggle_pin(self):
         self._always_on_top = self.pin_btn.isChecked()
@@ -293,77 +281,35 @@ class NoteWindow(QWidget):
         self.show()
         self.request_save()
 
-    # ---------- edge/corner resize ----------
-    def _enable_edge_resize(self):
-        self.setMouseTracking(True)
-        for widget in self.findChildren(QWidget):
-            # Buttons and the combo box handle their own clicks; letting the
-            # resize hit-test claim their edge pixels made them need two
-            # clicks to register (first click consumed as a resize attempt).
-            if isinstance(widget, (QToolButton, QComboBox)):
-                continue
-            widget.setMouseTracking(True)
-            widget.installEventFilter(self)
+    # ---------- colour of this note, delete ----------
+    def set_menu_theme(self, tokens):
+        """The menus of a note follow the day or night look; the paper does not."""
+        self._menu_tokens = tokens
 
-    def _edge_at(self, global_pos):
-        geo = self.geometry()
-        m = self._RESIZE_MARGIN
-        horizontal = None
-        if global_pos.x() <= geo.left() + m:
-            horizontal = Qt.LeftEdge
-        elif global_pos.x() >= geo.right() - m:
-            horizontal = Qt.RightEdge
-        vertical = None
-        if global_pos.y() <= geo.top() + m:
-            vertical = Qt.TopEdge
-        elif global_pos.y() >= geo.bottom() - m:
-            vertical = Qt.BottomEdge
-        if horizontal and vertical:
-            return horizontal | vertical
-        return horizontal or vertical
+    def _add_color_actions(self, menu):
+        line = self._menu_tokens["muted"]
+        for key in PALETTE:
+            action = QAction(icons.swatch(PALETTE[key]["body"], line), COLOR_NAMES[key], menu)
+            action.triggered.connect(lambda checked=False, k=key: self._apply_color(k, persist=True))
+            menu.addAction(action)
 
-    @staticmethod
-    def _cursor_for_edges(edges):
-        if not edges:
-            return None
-        top = bool(edges & Qt.TopEdge)
-        bottom = bool(edges & Qt.BottomEdge)
-        left = bool(edges & Qt.LeftEdge)
-        right = bool(edges & Qt.RightEdge)
-        if (top and left) or (bottom and right):
-            return Qt.SizeFDiagCursor
-        if (top and right) or (bottom and left):
-            return Qt.SizeBDiagCursor
-        if top or bottom:
-            return Qt.SizeVerCursor
-        return Qt.SizeHorCursor
+    def color_menu(self):
+        menu = QMenu(self)
+        menu.setStyleSheet(theme.menu_qss(self._menu_tokens))
+        self._add_color_actions(menu)
+        return menu
 
-    def eventFilter(self, obj, event):
-        if event.type() == QEvent.MouseMove:
-            edges = self._edge_at(event.globalPosition().toPoint())
-            cursor = self._cursor_for_edges(edges)
-            if cursor is not None:
-                obj.setCursor(cursor)
-            else:
-                obj.unsetCursor()
-        elif event.type() == QEvent.MouseButtonPress and event.button() == Qt.LeftButton:
-            edges = self._edge_at(event.globalPosition().toPoint())
-            if edges:
-                window = self.windowHandle()
-                if window is not None and window.startSystemResize(edges):
-                    return True
-        return super().eventFilter(obj, event)
+    def _show_color_menu(self):
+        self.color_menu().exec(self.color_btn.mapToGlobal(self.color_btn.rect().bottomLeft()))
 
-    # ---------- per-note color / delete (right-click) ----------
     def contextMenuEvent(self, event):
         menu = QMenu(self)
-        color_menu = menu.addMenu("Color")
-        for key in PALETTE:
-            action = QAction(key.capitalize(), self)
-            action.triggered.connect(lambda checked=False, k=key: self._apply_color(k, persist=True))
-            color_menu.addAction(action)
+        menu.setStyleSheet(theme.menu_qss(self._menu_tokens))
+        color_menu = menu.addMenu("Colour")
+        color_menu.setStyleSheet(theme.menu_qss(self._menu_tokens))
+        self._add_color_actions(color_menu)
         menu.addSeparator()
-        delete_action = QAction("Delete Note", self)
+        delete_action = QAction("Delete this note", menu)
         delete_action.triggered.connect(lambda: self.delete_requested.emit(self.note_id))
         menu.addAction(delete_action)
         menu.exec(event.globalPos())
@@ -376,14 +322,16 @@ class NoteWindow(QWidget):
         return f"rgba({r}, {g}, {b}, {alpha})"
 
     def _apply_color(self, key, persist=False):
+        if persist and key != self._color_key:
+            self._updated_at = time.time()  # a new colour is a real change
         self._color_key = key
         colors = PALETTE.get(key, PALETTE[DEFAULT_COLOR])
         self.frame.setStyleSheet(
             f"#noteFrame {{ background-color: {colors['body']}; border-radius: 10px; }}"
         )
         self.header.setStyleSheet(
-            f"background-color: {colors['header']};"
-            "border-top-left-radius: 10px; border-top-right-radius: 10px;"
+            f"#noteHeader {{ background-color: {colors['header']};"
+            " border-top-left-radius: 10px; border-top-right-radius: 10px; }"
         )
 
         resting = self._tint(colors["text"], 20)
@@ -392,16 +340,19 @@ class NoteWindow(QWidget):
         tint_pressed = self._tint(colors["text"], 85)
         button_qss = (
             f"QToolButton {{ color: {colors['text']}; border: none; border-radius: 5px;"
-            f" padding: 3px 7px; background-color: {resting}; }}"
+            f" padding: 4px 6px; background-color: {resting}; }}"
             f"QToolButton:hover {{ background-color: {tint}; }}"
             f"QToolButton:pressed {{ background-color: {tint_pressed}; }}"
             f"QToolButton:checked {{ background-color: {tint_hover}; }}"
         )
-        for btn in (self.new_btn, self.notes_list_btn, self.close_btn, self.bold_btn, self.italic_btn, self.delete_btn):
+        for btn in (self.new_btn, self.notes_list_btn, self.close_btn, self.bold_btn, self.italic_btn,
+                    self.color_btn, self.delete_btn):
             btn.setStyleSheet(button_qss)
+        for btn, name in ((self.new_btn, "plus"), (self.notes_list_btn, "list"), (self.close_btn, "close"),
+                          (self.color_btn, "colours"), (self.delete_btn, "bin")):
+            btn.setIcon(icons.icon(name, colors["text"]))
         self._show_pin_state()
 
-        self.title_label.setStyleSheet(f"color: {colors['text']}; background: transparent;")
         self.body.setStyleSheet(f"background: transparent; border: none; color: {colors['text']};")
 
         self.size_combo.setStyleSheet(
@@ -453,7 +404,7 @@ class NoteWindow(QWidget):
         self.bold_btn.blockSignals(False)
         self.italic_btn.blockSignals(False)
 
-        # An unset point size (0) means "inherit" — without this, landing on
+        # An unset point size (0) means "inherit": without this, landing on
         # one (e.g. right after deleting text) made the size dropdown, and
         # subsequently typed text, silently drop back to the base 12pt
         # instead of whatever size the user had actually chosen.
@@ -478,19 +429,41 @@ class NoteWindow(QWidget):
         self.size_combo.setCurrentIndex(idx if idx >= 0 else self.size_combo.findData(DEFAULT_FONT_SIZE))
         self.size_combo.blockSignals(False)
 
-    # ---------- persistence ----------
+    # ---------- saving ----------
     def request_save(self):
         self.changed.emit()
 
+    def _on_text_changed(self):
+        self._html_dirty = True
+        self.changed.emit()
+
+    def _geometry(self):
+        return (self.x(), self.y(), self.width(), self.height())
+
+    def _geometry_changed(self):
+        """Asks for a save only when the place or the size is not the saved one."""
+        if self._saved_geometry is not None and self._geometry() != self._saved_geometry:
+            self.changed.emit()
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        self._fit_header()
-        self.request_save()
+        self._geometry_changed()
+
+    def moveEvent(self, event):
+        super().moveEvent(event)
+        self._geometry_changed()
 
     def to_dict(self):
+        if self._html_dirty:
+            html = self.body.toHtml()
+            if html != self._html:
+                self._html = html
+                self._updated_at = time.time()
+            self._html_dirty = False
+        self._saved_geometry = self._geometry()
         return {
             "id": self.note_id,
-            "html": self.body.toHtml(),
+            "html": self._html,
             "color": self._color_key,
             "x": self.x(),
             "y": self.y(),
@@ -499,7 +472,7 @@ class NoteWindow(QWidget):
             "font_size": self._preferred_font_size,
             "font_v": FONT_VERSION,
             "always_on_top": self._always_on_top,
-            "updated_at": time.time(),
+            "updated_at": self._updated_at,
         }
 
     def closeEvent(self, event):

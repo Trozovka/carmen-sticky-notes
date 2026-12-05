@@ -1,4 +1,4 @@
-"""Local JSON persistence for notes and app settings — no cloud sync, no account, all on-disk."""
+"""Notes and settings are kept in one JSON file on this computer. No cloud, no account."""
 
 import json
 import os
@@ -9,27 +9,51 @@ from pathlib import Path
 
 DEFAULT_SETTINGS = {
     "default_color": "yellow",
+    "look": "system",  # day, night, or system (Same as Windows)
+    "list_on_top": True,  # the pin of the Notes List
 }
+
+DATA_FOLDER = "Kantan Notes"
+# Names the app had before, newest first. Notes are brought over from the first one found.
+OLD_DATA_FOLDERS = ("Simple Sticky Notes", "Trozovka Notes")
+DATA_NAME = "notes_data.json"
+
+
+def migrate_once(root: Path) -> Path:
+    """Returns the notes file under `root` (%LOCALAPPDATA%), and on the first start
+    copies the notes of an older name of the app into it.
+
+    The app was "Trozovka Notes" up to 1.3.1 and "Simple Sticky Notes" up to 1.5.2.
+    The copy is made once only, when Kantan Notes has no notes file yet. The old
+    file is left where it was, as a backup."""
+    base = Path(root) / DATA_FOLDER
+    base.mkdir(parents=True, exist_ok=True)
+    new_file = base / DATA_NAME
+    new_backup = base / (DATA_NAME + ".bak")
+    if new_file.exists() or new_backup.exists():
+        return new_file
+    for folder in OLD_DATA_FOLDERS:
+        old_file = Path(root) / folder / DATA_NAME
+        old_backup = Path(root) / folder / (DATA_NAME + ".bak")
+        copied = False
+        for src, dst in ((old_file, new_file), (old_backup, new_backup)):
+            if src.is_file():
+                try:
+                    shutil.copy2(src, dst)
+                    copied = True
+                except OSError:
+                    pass
+        if copied:
+            break
+    return new_file
 
 
 def _default_data_path() -> Path:
     if getattr(sys, "frozen", False):
         # PyInstaller onefile: __file__ points into a temp extraction dir
         # that's wiped after each run, so notes must live somewhere durable.
-        root = Path(os.environ.get("LOCALAPPDATA", Path.home()))
-        base = root / "Simple Sticky Notes"
-        base.mkdir(parents=True, exist_ok=True)
-        new_file = base / "notes_data.json"
-        # The app was called "Trozovka Notes" up to v1.3.1. Bring those notes over once;
-        # the old file is left where it was, as a backup.
-        old_file = root / "Trozovka Notes" / "notes_data.json"
-        if not new_file.exists() and old_file.is_file():
-            try:
-                shutil.copy2(old_file, new_file)
-            except OSError:
-                pass
-        return new_file
-    return Path(__file__).resolve().parent.parent / "notes_data.json"
+        return migrate_once(Path(os.environ.get("LOCALAPPDATA", Path.home())))
+    return Path(__file__).resolve().parent.parent / DATA_NAME
 
 
 DATA_FILE = _default_data_path()
@@ -37,7 +61,7 @@ DATA_FILE = _default_data_path()
 
 class NoteStore:
     """Persists every note ever created (`notes`), which one was last active,
-    and app-wide settings — as one JSON document, since they're always
+    and app-wide settings: as one JSON document, since they're always
     read/written together."""
 
     def __init__(self, path: Path = DATA_FILE):

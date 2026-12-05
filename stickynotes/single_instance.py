@@ -12,7 +12,7 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 def _server_name(data_path) -> str:
     # One name per notes file, so a test copy and the installed app do not block each other.
     digest = hashlib.sha1(str(data_path).lower().encode("utf-8")).hexdigest()[:16]
-    return f"sticky-notes-{digest}"
+    return f"kantan-notes-{digest}"
 
 
 def tell_running_copy(data_path, timeout_ms: int = 500) -> bool:

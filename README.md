@@ -1,59 +1,81 @@
-# Simple Sticky Notes
+# Kantan Notes
 
-Sticky notes for Windows that stay on top of every other window. Like the Sticky Notes that come with Windows, with more text formatting: bold, italic and a font size list from 10 to 72. Free, offline, no account.
+Notes that stay on your desktop, for Windows. Each note is a small window. Pin it and it stays above every other program. Free, offline, no account.
 
-By John Winsome Munar, Master Mariner. [captainmunar.com](https://captainmunar.com) · [GitHub](https://github.com/Trozovka)
+It was called Simple Sticky Notes before version 2.0.0.
 
-![Simple Sticky Notes screenshot](docs/screenshot.png)
+By John Winsome Munar, Master Mariner. [captainmunar.com](https://captainmunar.com)
 
----
+<img src="assets/app-icon-512.png" width="96" alt="Kantan Notes icon">
 
-## For users
+![A note, and the Notes List in the day look and the night look](docs/kantan-notes.png)
 
-### What it does
+## What it is
 
-- Several notes at once. Each is its own small window that you can drag and resize from any edge or corner.
-- Notes stay on top of any other Windows program.
-- Bold, italic, and font sizes from 10 to 72.
-- Seven note colours: yellow, green, pink, purple, blue, gray, charcoal.
-- Saves by itself. Text, formatting, position, size and colour come back the next time you open it.
-- An icon in the notification area (next to the clock): new note, show all notes, quit.
-- Nothing leaves your computer. No internet, no account, no cloud.
+- Several notes at once. Each note is its own small window.
+- A pin on every note. Pin on: the note stays above other windows. Pin off: it is a normal window.
+- Bold, italic, and letter sizes from 10 to 72.
+- Seven paper colours: yellow, green, pink, purple, blue, grey, charcoal.
+- It saves by itself. Text, place, size and colour are back the next time you start it.
+- A Notes List with all your notes, in a day look or a night look.
+- Undo for a deleted note.
+- Your notes stay on your computer. The app goes online only when you click "Check for updates".
 
-### How to install
+## For seafarers and office use
 
-1. Download `Simple Sticky Notes.exe` from the [latest release](https://github.com/Trozovka/simple-sticky-notes/releases/latest).
+### Start it
+
+1. Download `Kantan Notes.exe` (see Download below).
 2. Double-click it. Nothing else needs to be installed.
-3. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. This appears because the program is not signed.
+3. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. Windows shows this because the program is not signed.
 
 ### How to use
 
-- The app has no button on the taskbar. Use its icon in the notification area to make a new note or bring all notes to the front.
-- Type in a note. Select text and use the buttons on the note for bold, italic and size.
-- Drag a note by its top. Drag an edge or corner to resize it.
-- The bin on a note deletes it at once. "Note deleted. Undo" then shows for 8 seconds: click **Undo** and the note is back as it was.
-- Close the app from the icon in the notification area. Your notes are kept.
+- **The icon next to the clock.** The app has no button on the taskbar. Its icon sits next to the clock. If you do not see it, click the small arrow there. Double-click the icon to open the Notes List. Right-click it for New Note, Notes List and Quit.
+- **Write.** Type in a note. Select text and use B, I and the size list at the bottom of the note.
+- **Move and resize.** Drag a note by its top strip. Drag an edge or a corner to resize it.
+- **The pin.** It is at the top left of every note. Pin on: the note stays above other windows. Pin off: other windows can cover it. The Notes List has the same pin.
+- **New note.** Click the plus on a note or on the Notes List.
+- **Colours.** Click the colour button at the bottom of a note and pick a colour. A right-click on the note does the same.
+- **Close.** The cross closes a note. The note is kept. Open it again from the Notes List.
+- **Delete and Undo.** The bin deletes a note at once. "Note deleted. Undo" then shows for 8 seconds. Click **Undo** and the note is back as it was.
+- **Quit.** Right-click the icon next to the clock and choose Quit. Your notes are kept.
 
-### Desktop shortcut (optional)
+### The settings menu
 
-Run `create-desktop-shortcut.ps1` once in Windows PowerShell to put a "Simple Sticky Notes" icon on the Desktop. `remove-desktop-shortcut.ps1` takes it away again.
+Click the gear at the top right of the Notes List.
 
-The app does not start with Windows, on purpose. An earlier version added itself to the Startup folder; Bitdefender treated that as suspicious and shut the app down together with everything running beside it. A plain Desktop shortcut avoids that.
+- **How to use.** The same guide as above, inside the app.
+- **Day / Night.** Choose Day, Night or Same as Windows. The paper colour of each note stays as you chose it. Here you also set the colour of new notes.
+- **Check for updates.** Tells you if a newer version is ready. It needs internet. Without it the app says "Could not check. Try again when online."
+- **Suggest an improvement.** Write what you would like. The app opens your own mail program with the mail ready. The app itself sends nothing.
+- **About.** The version, the maker and the contact details.
 
----
+### Where the notes are kept
+
+On your computer only, in this file:
+
+`%LOCALAPPDATA%\Kantan Notes\notes_data.json`
+
+Copy this file if you want a backup. The app also keeps the save before the last one beside it, as `notes_data.json.bak`.
+
+Only one copy of the app runs. If you start it again, the running copy shows your notes.
+
+### If you used Simple Sticky Notes
+
+Start Kantan Notes once. It copies your old notes by itself, one time. The old notes file stays where it was, in `%LOCALAPPDATA%\Simple Sticky Notes\`, as a backup. After that, use only Kantan Notes. The two apps do not share notes. You can delete the old `Simple Sticky Notes.exe` and its Desktop shortcut.
+
+## Download
+
+Get `Kantan Notes.exe` from [GitHub Releases](https://github.com/Trozovka/simple-sticky-notes/releases/latest).
+
+Questions and ideas: hello@captainmunar.com
 
 ## For developers
 
-### Tech stack
+Python 3.12 or newer and PySide6 (Qt). The app must run with a Windows Python, not inside WSL. Staying above other windows is done by Windows itself.
 
-- **Python 3.12 and PySide6 (Qt).** Chosen over WPF/C# to stay in line with the author's other projects, and over Tkinter because rich text (`QTextEdit`) and styling are much easier.
-- No database and no sync. Notes are kept in a local `notes_data.json` when run from source, or in `%LOCALAPPDATA%\Simple Sticky Notes\` for the packaged `.exe`. Notes saved by older versions are copied over on first start.
-
-**It must run as a native Windows process.** "Always on top of any app" is a property of the Windows window manager. A Linux GUI app, even through WSLg, can only float above other Linux windows. Run it with a Windows Python interpreter, even if the source sits on WSL.
-
-### Run from source
-
-Needs Python 3.12 or newer installed on Windows (not inside WSL).
+### Run
 
 ```
 git clone https://github.com/Trozovka/simple-sticky-notes.git
@@ -62,26 +84,62 @@ pip install -r requirements.txt
 python main.py
 ```
 
-To build your own `.exe`, run `build-exe.ps1`. The result is `dist\Simple Sticky Notes.exe`.
+Run from source, the notes are kept in `notes_data.json` beside `main.py`, not in `%LOCALAPPDATA%`.
 
-### Design notes
+`create-desktop-shortcut.ps1` puts a "Kantan Notes" shortcut on the Desktop that starts the app from this folder. `remove-desktop-shortcut.ps1` takes it away.
 
-Before any code was written, existing open-source sticky-note projects were looked at:
+### Test
 
-| Project | Why it was not forked |
+The tests need no screen. They use temporary files only and never read your own notes.
+
+```
+set QT_QPA_PLATFORM=offscreen
+python tests\smoke_test.py
+python tests\test_storage_safety.py
+python tests\test_single_instance.py
+python tests\test_wording.py
+```
+
+To look at the windows without starting the app, draw them into pictures:
+
+```
+python tools\make_previews.py C:\Users\Public\kantan-notes-preview
+```
+
+### Build
+
+```
+.\build-exe.ps1
+```
+
+The result is `dist\Kantan Notes.exe`.
+
+The icon is drawn in `assets\app-icon.svg`. After a change, run `python tools\make_icon.py` (needs Pillow) to make the PNG and the `.ico` again.
+
+### Where things are
+
+| File | What it does |
 |---|---|
-| PaperTodo (WPF) | Has font, size, bold and colours, but its licence is PolyForm Noncommercial, which does not allow free redistribution |
-| PinnyNotes (WPF, GPL-2.0) | A real always-on-top implementation, but plain text only: no bold, italic or font size |
-| li-zheng-hao/StickyNotes (MIT) | Not maintained since 2023 |
-| NoteBot | No LICENSE file |
-| Playork/StickyNotes | A web app (Vue), which cannot stay on top at the level of the operating system |
+| `main.py` | Start, one copy only |
+| `stickynotes/note_window.py` | One note |
+| `stickynotes/note_manager.py` | All notes, saving, the icon next to the clock |
+| `stickynotes/panels.py` | Notes List, settings menu, How to use, Day / Night, updates, suggestion, About |
+| `stickynotes/chrome.py` | Window header, resize from the edges, keeping a window on a connected screen |
+| `stickynotes/theme.py` | The day and night colours. The sister apps use the same values |
+| `stickynotes/icons.py` | The small icons, drawn in code |
+| `stickynotes/storage.py` | The notes file: safe saving, backup, the one-time copy from the old names |
+| `stickynotes/update_check.py` | Check for updates |
 
-None was both open source and close in features, so this was written from scratch. PinnyNotes' `Topmost` window approach informed the general design, not its code.
+The note font is JetBrains Mono, packed with the app under the SIL Open Font License (`assets/fonts/OFL.txt`).
 
----
+## Licence
 
-## License
+GPLv3, see [LICENSE](LICENSE). Copyright (C) 2026 John Winsome Munar.
 
-MIT, see [LICENSE](LICENSE). Copyright (c) 2026 John Winsome Munar.
+You may read, build, change and share this code. If you pass on or publish a changed version, you must publish your source code under the same licence and keep the copyright notice.
 
-Keywords: sticky notes Windows, always on top notes, open source sticky notes, rich text notes, offline notes, Python PySide6.
+Versions before 2.0.0 were under the MIT licence, and those copies stay under it.
+
+The name Kantan Notes and the icon are not covered by the licence. A changed version must use its own name and icon.
+
+Keywords: sticky notes Windows, desktop notes, always on top notes, pinned notes, open source notes app, offline notes, day and night look, Python PySide6.

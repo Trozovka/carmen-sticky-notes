@@ -1,32 +1,37 @@
-# Creates a "Simple Sticky Notes" shortcut on the Desktop so you can launch the
-# app on demand by double-clicking it. Does NOT add anything to Windows
-# Startup — auto-launching at login is what tripped Bitdefender's behavior
-# blocker (silently registering a background process at boot looks like
-# persistence malware), which killed the app and everything alongside it,
-# including WSL.
+# Puts a "Kantan Notes" shortcut on the Desktop. It starts the app from this folder with Python.
+# The app does not start with Windows. You start it yourself with the shortcut.
 #
-# Run once from Windows PowerShell: .\create-desktop-shortcut.ps1
+# Run once in Windows PowerShell: .\create-desktop-shortcut.ps1
 
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $mainScript = Join-Path $repoRoot "main.py"
-$pythonw = Join-Path $env:LOCALAPPDATA "Programs\Python\Python312\pythonw.exe"
+$iconFile = Join-Path $repoRoot "assets\app.ico"
 
-if (-not (Test-Path $pythonw)) {
-    throw "pythonw.exe not found at $pythonw - edit this script if your Python install path differs."
+# pythonw.exe is Python without the black console window.
+$found = Get-Command pythonw.exe -ErrorAction SilentlyContinue
+if ($found) {
+    $pythonw = $found.Source
+} else {
+    $pythonw = Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs\Python\Python3*\pythonw.exe") -ErrorAction SilentlyContinue |
+        Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+}
+if (-not $pythonw) {
+    throw "pythonw.exe was not found. Install Python 3.12 or newer for Windows first."
 }
 
 $desktopDir = [Environment]::GetFolderPath("Desktop")
-$shortcutPath = Join-Path $desktopDir "Simple Sticky Notes.lnk"
+$shortcutPath = Join-Path $desktopDir "Kantan Notes.lnk"
 
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut($shortcutPath)
 $shortcut.TargetPath = $pythonw
 $shortcut.Arguments = "`"$mainScript`""
 $shortcut.WorkingDirectory = $repoRoot
-$shortcut.Description = "Simple Sticky Notes - desktop sticky notes"
+$shortcut.IconLocation = $iconFile
+$shortcut.Description = "Kantan Notes - notes that stay on your desktop"
 $shortcut.Save()
 
 Write-Host "Desktop shortcut created: $shortcutPath"
-Write-Host "Double-click it any time to launch Simple Sticky Notes."
+Write-Host "Double-click it to start Kantan Notes."

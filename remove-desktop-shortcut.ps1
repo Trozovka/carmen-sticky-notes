@@ -1,12 +1,19 @@
-# Removes the Desktop shortcut installed by create-desktop-shortcut.ps1.
-# Run from Windows PowerShell: .\remove-desktop-shortcut.ps1
+# Removes the Desktop shortcut made by create-desktop-shortcut.ps1.
+# It also removes the shortcut of the old name, "Simple Sticky Notes", if it is still there.
+# Run in Windows PowerShell: .\remove-desktop-shortcut.ps1
 
 $desktopDir = [Environment]::GetFolderPath("Desktop")
-$shortcutPath = Join-Path $desktopDir "Simple Sticky Notes.lnk"
+$removed = $false
 
-if (Test-Path $shortcutPath) {
-    Remove-Item $shortcutPath
-    Write-Host "Removed: $shortcutPath"
-} else {
-    Write-Host "No desktop shortcut found at $shortcutPath"
+foreach ($name in @("Kantan Notes.lnk", "Simple Sticky Notes.lnk")) {
+    $shortcutPath = Join-Path $desktopDir $name
+    if (Test-Path $shortcutPath) {
+        Remove-Item $shortcutPath
+        Write-Host "Removed: $shortcutPath"
+        $removed = $true
+    }
+}
+
+if (-not $removed) {
+    Write-Host "No Kantan Notes shortcut was found on the Desktop."
 }

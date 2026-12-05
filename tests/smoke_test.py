@@ -285,6 +285,16 @@ check("the settings menu has the five items in the agreed order",
       [a.text() for a in panel.settings_menu.actions()]
       == ["How to use", "Day / Night", "Check for updates", "Suggest an improvement", "About"])
 
+# an open list follows the notes
+panel.show_front()
+first_rows = list(panel.rows)
+manager._save_all()
+check("a save with no change leaves the rows of the list alone", panel.rows == first_rows)
+plain.body.setPlainText("Bunker survey Thursday")
+manager._save_all()
+check("an open list shows new text after the save, newest first",
+      panel.rows[0].note_id == plain.note_id and panel.rows[0].text_label.full_text() == "Bunker survey Thursday")
+
 # night: readable, and a charcoal note keeps its colour square in view
 dark = manager._add_note(data={"color": "charcoal", "x": 40, "y": 40, "html": "<p>night watch</p>"})
 manager._on_settings_changed({"look": "night"})
@@ -340,6 +350,9 @@ form = SuggestPanel(opener=lambda u: (opened.append(u), True)[1])   # the test n
 form.send_btn.click()
 check("an empty suggestion opens nothing and asks for a few words",
       opened == [] and form.status.text() == "Please write a few words first.")
+form.text.setPlainText("x" * 1300)
+form.send_btn.click()
+check("a text too long for a mail link is not cut in silence", opened == [] and "shorter" in form.status.text())
 form.text.setPlainText("Add a search box")
 form.send_btn.click()
 check("Send by email opens the mail program once, with the text",

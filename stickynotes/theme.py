@@ -80,7 +80,7 @@ QLabel#heading {{ font-size: 12pt; font-weight: 600; }}
 QLabel#appName {{ font-size: 15pt; font-weight: 600; }}
 QLabel#muted {{ color: {t['muted']}; font-size: 9.5pt; }}
 QLabel#good {{ color: {t['teal']}; font-weight: 600; }}
-QLabel#warn {{ color: {t['accent']}; font-weight: 600; }}
+QLabel#warn {{ color: {t['text']}; font-weight: 600; border-left: 4px solid {t['accent']}; padding-left: 8px; }}
 QLabel#link {{ color: {t['teal']}; }}
 QToolButton#iconBtn {{ border: none; border-radius: 6px; padding: 5px; background: transparent; }}
 QToolButton#iconBtn:hover {{ background: {t['hover']}; }}

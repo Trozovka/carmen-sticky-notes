@@ -32,6 +32,8 @@ from .update_check import UpdateChecker, result_text
 
 WEBSITE_URL = "https://captainmunar.com"
 CONTACT_EMAIL = "hello@captainmunar.com"
+# Windows cannot hand a very long mailto link to the mail program, so the text is kept short.
+SUGGEST_MAX = 1200
 WHAT_IT_IS = "Notes that stay on your desktop. They are kept on this computer only."
 
 
@@ -191,6 +193,7 @@ class NotesListPanel(Panel):
         self.body.addWidget(self.scroll, 1)
 
         self.rows = []  # the rows now shown, newest change first
+        self._shown = None
         self.finish()
         self.apply_theme(self._tokens)
 
@@ -242,6 +245,7 @@ class NotesListPanel(Panel):
         self.rows = []
         t = self._tokens
         notes = sorted(self._get_notes().values(), key=lambda n: n.get("updated_at", 0), reverse=True)
+        self._shown = self._key(notes)
         if not notes:
             empty = QLabel("No notes yet. Click the plus for a new note.")
             empty.setObjectName("muted")
@@ -286,6 +290,16 @@ class NotesListPanel(Panel):
             self._rows.addWidget(row)
             self.rows.append(row)
         self._rows.addStretch(1)
+
+    @staticmethod
+    def _key(notes):
+        return [(n.get("id"), n.get("updated_at"), n.get("color")) for n in notes]
+
+    def refresh_if_changed(self):
+        """Draws the rows again only when a note was added, deleted or really changed."""
+        notes = sorted(self._get_notes().values(), key=lambda n: n.get("updated_at", 0), reverse=True)
+        if self._key(notes) != self._shown:
+            self.refresh()
 
     def _open_and_hide(self, note_id):
         self._on_open(note_id)
@@ -515,7 +529,7 @@ class UpdatePanel(Panel):
 def suggestion_mail_url(text: str, reply_to: str = "") -> str:
     """A mailto link with the suggestion ready. The user's own mail program sends it."""
     subject = f"{APP_NAME} suggestion (v{__version__})"
-    body = text.strip()[:4000]
+    body = text.strip()[:SUGGEST_MAX]
     reply_to = " ".join(reply_to.split())[:200]
     if reply_to:
         body += f"\n\nReply to: {reply_to}"
@@ -573,6 +587,10 @@ class SuggestPanel(Panel):
         text = self.text.toPlainText().strip()
         if len(text) < 5:
             self._set_status("Please write a few words first.", "warn")
+            self.text.setFocus()
+            return
+        if len(text) > SUGGEST_MAX:
+            self._set_status(f"Please make it shorter: {SUGGEST_MAX} letters at most. Now {len(text)}.", "warn")
             self.text.setFocus()
             return
         opened = False

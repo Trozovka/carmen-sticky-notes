@@ -229,6 +229,8 @@ class NoteManager:
     def _save_all(self):
         self.flush()
         self.store.save(list(self.all_notes.values()), self.last_active_id, self.settings)
+        if self._notes_list is not None and self._notes_list.isVisible():
+            self._notes_list.refresh_if_changed()  # an open list follows what was typed
 
     # ---------- look: day / night ----------
     def apply_look(self):

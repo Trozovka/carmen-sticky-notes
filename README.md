@@ -67,7 +67,7 @@ Start Kantan Notes once. It copies your old notes by itself, one time. The old n
 
 ## Download
 
-Get `Kantan Notes.exe` from [GitHub Releases](https://github.com/Trozovka/simple-sticky-notes/releases/latest).
+Get `Kantan Notes.exe` from [GitHub Releases](https://github.com/Trozovka/kantan-notes/releases/latest).
 
 Questions and ideas: hello@captainmunar.com
 
@@ -78,8 +78,8 @@ Python 3.12 or newer and PySide6 (Qt). The app must run with a Windows Python, n
 ### Run
 
 ```
-git clone https://github.com/Trozovka/simple-sticky-notes.git
-cd simple-sticky-notes
+git clone https://github.com/Trozovka/kantan-notes.git
+cd kantan-notes
 pip install -r requirements.txt
 python main.py
 ```

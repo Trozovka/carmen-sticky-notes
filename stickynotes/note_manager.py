@@ -258,6 +258,20 @@ class NoteManager:
         if reason == QSystemTrayIcon.ActivationReason.DoubleClick:
             self.show_notes_list()
 
+    def show_from_second_start(self):
+        """The program was started again while it is already running: bring the notes to the front."""
+        if not self.notes:
+            note_id = self._pick_note_to_open()
+            if note_id is not None:
+                self.open_note(note_id)
+            else:
+                self.create_note()
+        for window in list(self.notes.values()):
+            window.show()
+            window.raise_()
+            window.activateWindow()
+
     def quit(self):
         self._save_all()
+        self.tray.hide()  # or a dead icon stays in the notification area until the mouse passes over it
         self.app.quit()

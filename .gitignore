@@ -10,3 +10,6 @@ notes_data.json
 *.log
 .vscode/
 .idea/
+notes_data.json.bak
+notes_data.json.tmp
+notes_data.damaged-*.json

@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import sys
+import time
 from pathlib import Path
 
 DEFAULT_SETTINGS = {
@@ -42,13 +43,30 @@ class NoteStore:
     def __init__(self, path: Path = DATA_FILE):
         self.path = path
 
+    def _backup_path(self) -> Path:
+        return self.path.with_name(self.path.name + ".bak")
+
+    def _read(self, path: Path):
+        return json.loads(path.read_text(encoding="utf-8"))
+
     def load(self):
-        if not self.path.is_file():
-            return {"notes": [], "last_active_id": None, "settings": dict(DEFAULT_SETTINGS)}
+        empty = {"notes": [], "last_active_id": None, "settings": dict(DEFAULT_SETTINGS)}
+        if not self.path.is_file() and not self._backup_path().is_file():
+            return empty
         try:
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError):
-            return {"notes": [], "last_active_id": None, "settings": dict(DEFAULT_SETTINGS)}
+            raw = self._read(self.path)
+        except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+            # The notes file cannot be read. Keep it aside so the next save does not
+            # wipe it, then fall back to the last good copy.
+            if self.path.is_file():
+                try:
+                    os.replace(self.path, self.path.with_name(f"{self.path.stem}.damaged-{int(time.time())}.json"))
+                except OSError:
+                    pass
+            try:
+                raw = self._read(self._backup_path())
+            except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+                return empty
 
         if isinstance(raw, list):
             # Pre-existing format: a bare list of notes, no settings/last-active yet.
@@ -68,4 +86,18 @@ class NoteStore:
             "last_active_id": last_active_id,
             "settings": settings,
         }
-        self.path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        # Write to a new file first and swap it in, so a crash or power cut in the
+        # middle of a save never leaves half a file. The file before this save is
+        # kept as the backup.
+        text = json.dumps(payload, indent=2)
+        tmp = self.path.with_name(self.path.name + ".tmp")
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+        if self.path.is_file():
+            try:
+                shutil.copy2(self.path, self._backup_path())
+            except OSError:
+                pass
+        os.replace(tmp, self.path)

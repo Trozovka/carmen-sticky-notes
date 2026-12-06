@@ -90,6 +90,7 @@ def main():
     hints = app.styleHints()
     if hasattr(hints, "setColorScheme"):
         hints.setColorScheme(Qt.ColorScheme.Light)  # one look only, also when Windows is set to dark
+    theme.set_scale(theme.windows_text_scale())  # the Windows "Text size" setting, read once
     app.setFont(QFont(theme.FONT, theme.TEXT_PT))
     app.setWindowIcon(icons.app_icon())
     load_note_fonts()

@@ -73,7 +73,9 @@ check("a new note is pinned on top", note.to_dict()["always_on_top"] is True)
 note.pin_btn.setChecked(False)
 note._toggle_pin()
 check("unpinning is kept", note.to_dict()["always_on_top"] is False)
-check("the pin says what it does", "Not pinned" in note.pin_btn.toolTip())
+check("the pin of a sticky note is called Keep on top and says what it does",
+      note.pin_btn.toolTip() == "Keep on top is off: other windows can cover this note. Click to keep it on top."
+      and note.pin_btn.accessibleName() == "Keep on top")
 
 # the smallest size keeps every button
 note.resize(100, 100)
@@ -277,7 +279,7 @@ page = " ".join(text for _, text in how.sections)
 check("How to use has that title and no subtitle", how.title_label.text() == "How to use" == how.windowTitle())
 check("How to use tells about the list, search, pin, sticky notes, colours, Undo, keys, the icon, the file, one copy",
       all(word in page for word in ("list on the left", "search box", "top of the list", "small window of its own",
-                                    "pin at the top left", "colour button", "Undo", "Ctrl+N: New note",
+                                    "Keep on top, the pin at the top left", "colour button", "Undo", "Ctrl+N: New note",
                                     "Ctrl+F: Search", "Ctrl+Tab: Next note", "Ctrl+W: Close the window",
                                     "Double-click the icon", str(tmp), "Only one copy")))
 check("the small windows have a teal header with white letters",

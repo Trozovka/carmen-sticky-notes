@@ -8,7 +8,10 @@ from PySide6.QtWidgets import QComboBox, QFrame, QHBoxLayout, QLabel, QMenu, QTo
 
 from . import icons, theme
 
-ICON_SIZE = QSize(20, 20)
+def icon_size(pixels=20) -> QSize:
+    """The size of a small icon at the text size in use."""
+    side = theme.px(pixels)
+    return QSize(side, side)
 
 
 def styled_menu(parent=None, title=None) -> QMenu:
@@ -196,7 +199,7 @@ class Panel(QFrame):
     def icon_button(self, name, tooltip) -> QToolButton:
         button = QToolButton(self)
         button.setObjectName("iconBtn")
-        button.setIconSize(ICON_SIZE)
+        button.setIconSize(icon_size())
         button.setToolTip(tooltip)
         button.setAccessibleName(tooltip)
         button.setCursor(Qt.ArrowCursor)

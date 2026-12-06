@@ -4,7 +4,18 @@ left, the chosen note on the right."""
 import time
 
 from PySide6.QtCore import QAbstractListModel, QModelIndex, QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QActionGroup, QColor, QFont, QFontMetrics, QKeySequence, QPainter, QPen, QShortcut
+from PySide6.QtGui import (
+    QAction,
+    QActionGroup,
+    QColor,
+    QFont,
+    QFontMetrics,
+    QKeySequence,
+    QPainter,
+    QPen,
+    QShortcut,
+    QTextCursor,
+)
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
@@ -25,17 +36,35 @@ from PySide6.QtWidgets import (
 )
 
 from . import APP_NAME, icons, notebook, theme
-from .chrome import connected_screens, main_screen, place_on_screen, styled_menu
-from .editing import DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, FONT_SIZES, FONT_VERSION, NoteFormatting
+from .chrome import connected_screens, icon_size, main_screen, place_on_screen, styled_menu
+from .editing import (
+    DEFAULT_FONT_FAMILY,
+    DEFAULT_FONT_SIZE,
+    FONT_SIZES,
+    FONT_VERSION,
+    NoteFormatting,
+    show_note_text_bigger,
+)
 from .palette import COLOR_NAMES, DEFAULT_COLOR, PALETTE
 
-ICON = QSize(20, 20)
+# Sizes at the normal Windows text size. With bigger text they grow by the same
+# factor (theme.px), so the functions below give the sizes in use.
 MIN_SIZE = QSize(640, 420)
 DEFAULT_SIZE = QSize(1040, 680)
 DEFAULT_LIST_WIDTH = 340
 MIN_LIST_WIDTH = 260
 MIN_NOTE_WIDTH = 380
 COMPACT_BELOW = 590  # a narrower note side shows the right-hand buttons as icons only
+FOUND_PAPER = "#FFB74D"  # behind a word the search found
+FOUND_INK = "#1F2A30"
+
+
+def min_size() -> QSize:
+    return QSize(theme.px(MIN_SIZE.width()), theme.px(MIN_SIZE.height()))
+
+
+def default_size() -> QSize:
+    return QSize(theme.px(DEFAULT_SIZE.width()), theme.px(DEFAULT_SIZE.height()))
 
 MENU_ITEMS = (
     ("how_to", "How to use"),
@@ -92,9 +121,10 @@ class NoteRowDelegate(QStyledItemDelegate):
         self.text_font = QFont(theme.FONT, theme.TEXT_PT)
         self._title_h = QFontMetrics(self.title_font).height()
         self._text_h = QFontMetrics(self.text_font).height()
+        self._pad = theme.px(9)
 
     def sizeHint(self, option, index):
-        return QSize(200, 9 + self._title_h + 2 + self._text_h + 9 + 6)
+        return QSize(200, self._pad + self._title_h + 2 + self._text_h + self._pad + 6)
 
     def paint(self, painter, option, index):
         row = index.model().rows[index.row()]
@@ -115,7 +145,7 @@ class NoteRowDelegate(QStyledItemDelegate):
 
         left = int(card.left()) + 24
         right = int(card.right()) - 10
-        top = int(card.top()) + 8
+        top = int(card.top()) + self._pad - 1
 
         painter.setFont(self.text_font)
         painter.setPen(QColor(t["muted"]))
@@ -133,7 +163,7 @@ class NoteRowDelegate(QStyledItemDelegate):
         mark_right = right
         for wanted, name in ((row["pinned"], "pin_on"), (row["sticky"], "sticky")):
             if wanted:
-                size = min(18, self._text_h)
+                size = min(theme.px(18), self._text_h)
                 icons.icon(name, t["teal"]).paint(
                     painter, QRect(mark_right - size, second + (self._text_h - size) // 2, size, size))
                 mark_right -= size + 6
@@ -200,6 +230,7 @@ class NoteEditor(QWidget, NoteFormatting):
         self._pinned = False
         self._preferred_font_size = DEFAULT_FONT_SIZE
         self._compact = None
+        self._marked = ()  # the words of the search, marked in the note
         self._build()
         self.body.textChanged.connect(self._on_text_changed)
         self.body.cursorPositionChanged.connect(self._sync_toolbar_to_cursor)
@@ -212,12 +243,12 @@ class NoteEditor(QWidget, NoteFormatting):
         button.setText(text)
         if icon_name:
             button.setIcon(icons.icon(icon_name, theme.LOOK["text"]))
-            button.setIconSize(ICON)
+            button.setIconSize(icon_size())
         button.setToolTip(tooltip)
         button.setAccessibleName(tooltip or text)
         button.setCheckable(checkable)
         button.setFocusPolicy(Qt.TabFocus)
-        button.setMinimumHeight(36)
+        button.setMinimumHeight(theme.px(36))
         return button
 
     def _build(self):
@@ -235,7 +266,7 @@ class NoteEditor(QWidget, NoteFormatting):
         bold = QFont(theme.FONT, theme.TEXT_PT)
         bold.setBold(True)
         self.bold_btn.setFont(bold)
-        self.bold_btn.setFixedWidth(38)
+        self.bold_btn.setFixedWidth(theme.px(38))
         self.bold_btn.clicked.connect(self._toggle_bold)
         row.addWidget(self.bold_btn)
 
@@ -243,7 +274,7 @@ class NoteEditor(QWidget, NoteFormatting):
         italic = QFont(theme.FONT, theme.TEXT_PT)
         italic.setItalic(True)
         self.italic_btn.setFont(italic)
-        self.italic_btn.setFixedWidth(38)
+        self.italic_btn.setFixedWidth(theme.px(38))
         self.italic_btn.clicked.connect(self._toggle_italic)
         row.addWidget(self.italic_btn)
 
@@ -253,8 +284,8 @@ class NoteEditor(QWidget, NoteFormatting):
         self.size_combo.setAccessibleName("Letter size")
         for size in FONT_SIZES:
             self.size_combo.addItem(str(size), size)
-        self.size_combo.setFixedWidth(78)
-        self.size_combo.setMinimumHeight(36)
+        self.size_combo.setFixedWidth(theme.px(78))
+        self.size_combo.setMinimumHeight(theme.px(36))
         self.size_combo.setFocusPolicy(Qt.TabFocus)
         self.size_combo.currentIndexChanged.connect(self._apply_font_size)
         row.addWidget(self.size_combo)
@@ -286,6 +317,7 @@ class NoteEditor(QWidget, NoteFormatting):
         self.body.setAcceptRichText(True)
         self.body.setFont(QFont(DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE))
         self.body.document().setDocumentMargin(18)
+        show_note_text_bigger(self.body)
         column.addWidget(self.body, 1)
 
         self.status_row = QFrame(self)
@@ -312,7 +344,7 @@ class NoteEditor(QWidget, NoteFormatting):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        self._set_compact(self.width() < COMPACT_BELOW)
+        self._set_compact(self.width() < theme.px(COMPACT_BELOW))
 
     # ---------- one note in, one note out ----------
     def load(self, data):
@@ -340,11 +372,13 @@ class NoteEditor(QWidget, NoteFormatting):
         self._show_changed()
         self.saved_label.setText("")
         self._loading = False
+        self.mark_words(self._marked)
 
     def clear(self):
         self._loading = True
         self.note_id = None
         self._data = {}
+        self.body.setExtraSelections([])
         self.body.clear()
         self._html = ""
         self._text = ""
@@ -373,6 +407,28 @@ class NoteEditor(QWidget, NoteFormatting):
             "sticky": False,
         })
         return data
+
+    # ---------- words the search found ----------
+    def mark_words(self, words):
+        """Marks every place where one of `words` stands in the note. The marks are
+        only drawn over the text; they are no part of the note and are never saved."""
+        self._marked = tuple(word for word in words if word)
+        marks = []
+        if self.note_id is not None and self._marked:
+            document = self.body.document()
+            for word in self._marked:
+                cursor = document.find(word, 0)
+                while not cursor.isNull() and len(marks) < 2000:
+                    mark = QTextEdit.ExtraSelection()
+                    mark.cursor = cursor
+                    mark.format.setBackground(QColor(FOUND_PAPER))
+                    mark.format.setForeground(QColor(FOUND_INK))
+                    marks.append(mark)
+                    cursor = document.find(word, cursor)
+        self.body.setExtraSelections(marks)
+
+    def marked_count(self):
+        return len(self.body.extraSelections())
 
     # ---------- saving ----------
     def request_save(self):
@@ -501,7 +557,7 @@ class MainWindow(QWidget):
         self.setObjectName("mainWindow")
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(icons.app_icon())
-        self.setMinimumSize(MIN_SIZE)
+        self.setMinimumSize(min_size())
         self.setStyleSheet(theme.window_qss(icons.asset_url("chevron-dark.png")))
 
         self._current_id = None
@@ -538,9 +594,9 @@ class MainWindow(QWidget):
         bar.addStretch(1)
         self.settings_btn = QToolButton(self.top_bar)
         self.settings_btn.setObjectName("barBtn")
-        self.settings_btn.setFixedSize(40, 40)
+        self.settings_btn.setFixedSize(theme.px(40), theme.px(40))
         self.settings_btn.setIcon(icons.icon("gear", theme.LOOK["on_teal"]))
-        self.settings_btn.setIconSize(QSize(24, 24))
+        self.settings_btn.setIconSize(icon_size(24))
         self.settings_btn.setToolTip("Settings")
         self.settings_btn.setAccessibleName("Settings")
         self.settings_btn.clicked.connect(self._show_settings_menu)
@@ -557,7 +613,8 @@ class MainWindow(QWidget):
         # left: search, new note, the list
         self.list_pane = QFrame(self.splitter)
         self.list_pane.setObjectName("listPane")
-        self.list_pane.setMinimumWidth(MIN_LIST_WIDTH)
+        screen_width = main_screen().width()  # with very big text on a small screen the two sides give way
+        self.list_pane.setMinimumWidth(min(theme.px(MIN_LIST_WIDTH), screen_width * 35 // 100))
         left = QVBoxLayout(self.list_pane)
         left.setContentsMargins(0, 10, 0, 8)
         left.setSpacing(8)
@@ -570,7 +627,7 @@ class MainWindow(QWidget):
         self.search.setToolTip("Search titles and text (Ctrl+F)")
         self.search.setClearButtonEnabled(True)
         self.search.addAction(icons.icon("search", theme.LOOK["muted"]), QLineEdit.LeadingPosition)
-        self.search.setMinimumHeight(38)
+        self.search.setMinimumHeight(theme.px(38))
         self.search.textChanged.connect(self._on_search_changed)
         self.search.down_pressed.connect(self._search_down)
         self.search.enter_pressed.connect(self._search_enter)
@@ -580,10 +637,10 @@ class MainWindow(QWidget):
         self.new_btn.setObjectName("newBtn")
         self.new_btn.setText("New note")
         self.new_btn.setIcon(icons.icon("plus", theme.LOOK["on_teal"]))
-        self.new_btn.setIconSize(QSize(18, 18))
+        self.new_btn.setIconSize(icon_size(18))
         self.new_btn.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         self.new_btn.setToolTip("New note (Ctrl+N)")
-        self.new_btn.setMinimumHeight(38)
+        self.new_btn.setMinimumHeight(theme.px(38))
         self.new_btn.clicked.connect(self.new_note)
         top.addWidget(self.new_btn)
         left.addLayout(top)
@@ -637,7 +694,7 @@ class MainWindow(QWidget):
         # right: the note, or one line saying why there is none
         self.stack = QStackedWidget(self.splitter)
         self.stack.setObjectName("editorPane")
-        self.stack.setMinimumWidth(MIN_NOTE_WIDTH)
+        self.stack.setMinimumWidth(min(theme.px(MIN_NOTE_WIDTH), screen_width // 2))
         self.editor = NoteEditor(self.stack)
         self.editor.look_changed.connect(self._on_look_changed)
         self.editor.sticky_requested.connect(self.pop_out)
@@ -855,9 +912,10 @@ class MainWindow(QWidget):
         self.search.setFocus()
         self.search.selectAll()
 
-    def _on_search_changed(self, _text):
+    def _on_search_changed(self, text):
         self.m.flush()  # letters typed a moment ago are searched too
         self.refresh()
+        self.editor.mark_words(text.split())
 
     def _search_down(self):
         if self.model.rows:
@@ -960,15 +1018,28 @@ class MainWindow(QWidget):
             except (TypeError, ValueError):
                 return fallback
 
-        width = max(MIN_SIZE.width(), min(number("width", DEFAULT_SIZE.width()), area.width() - 16))
-        height = max(MIN_SIZE.height(), min(number("height", DEFAULT_SIZE.height()), area.height() - 48))
+        # A size saved at another Windows text size grows or shrinks with the text.
+        try:
+            saved_scale = float(saved.get("text_scale", 1.0))
+        except (TypeError, ValueError):
+            saved_scale = 1.0
+        grow = theme.SCALE / saved_scale if 1.0 <= saved_scale <= 2.25 else 1.0
+        smallest, usual = min_size(), default_size()
+        width = int(round(number("width", DEFAULT_SIZE.width() * saved_scale) * grow))
+        height = int(round(number("height", DEFAULT_SIZE.height() * saved_scale) * grow))
+        # never bigger than the screen, and the smallest size gives way on a small screen
+        width = min(max(smallest.width(), width), area.width() - 16)
+        height = min(max(smallest.height(), height), area.height() - 48)
+        if smallest.width() > width or smallest.height() > height:
+            self.setMinimumSize(min(smallest.width(), width), min(smallest.height(), height))
         self.resize(width, height)
         if "x" in saved and "y" in saved:
             self.move(place_on_screen(QRect(number("x", 0), number("y", 0), width, height), connected_screens(), area))
         else:
             self.move(area.left() + max(8, (area.width() - width) // 2),
                       area.top() + max(8, (area.height() - height - 32) // 2))
-        list_width = max(MIN_LIST_WIDTH, min(number("list_width", DEFAULT_LIST_WIDTH), width - MIN_NOTE_WIDTH))
+        list_width = int(round(number("list_width", DEFAULT_LIST_WIDTH * saved_scale) * grow))
+        list_width = max(self.list_pane.minimumWidth(), min(list_width, width - self.stack.minimumWidth()))
         self.splitter.setSizes([list_width, width - list_width])
         self._want_maximized = bool(saved.get("maximized", False))
         self._normal = (self.x(), self.y(), width, height)
@@ -977,7 +1048,7 @@ class MainWindow(QWidget):
         x, y, width, height = self._normal or (self.x(), self.y(), self.width(), self.height())
         maximized = self.isMaximized() if self._shown_once else self._want_maximized
         return {"x": x, "y": y, "width": width, "height": height, "maximized": bool(maximized),
-                "list_width": self.splitter.sizes()[0]}
+                "list_width": self.splitter.sizes()[0], "text_scale": theme.SCALE}
 
     def _state_changed(self):
         """The window was moved, resized, maximised or put back. The place is read a

@@ -17,11 +17,19 @@ from PySide6.QtWidgets import (
 )
 
 from . import APP_NAME, icons, theme
-from .chrome import DragHeader, EdgeResizer, connected_screens, main_screen, place_on_screen, styled_menu
-from .editing import DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, FONT_SIZES, FONT_VERSION, NoteFormatting
+from .chrome import DragHeader, EdgeResizer, connected_screens, icon_size, main_screen, place_on_screen, styled_menu
+from .editing import (
+    DEFAULT_FONT_FAMILY,
+    DEFAULT_FONT_SIZE,
+    FONT_SIZES,
+    FONT_VERSION,
+    NoteFormatting,
+    show_note_text_bigger,
+)
 from .palette import COLOR_NAMES, DEFAULT_COLOR, PALETTE
 
-HEADER_ICON = QSize(18, 18)
+BASE_MIN = (236, 180)  # every button stays in view at the smallest size
+BASE_SIZE = (260, 260)
 
 
 class NoteWindow(QWidget, NoteFormatting):
@@ -54,8 +62,12 @@ class NoteWindow(QWidget, NoteFormatting):
         self.setWindowFlags(self._window_flags())
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_DeleteOnClose)
-        self.setMinimumSize(236, 180)  # every button stays in view at the smallest size
-        self.resize(data.get("width", 260), data.get("height", 260))
+        # The saved size is the size at the normal Windows text size. With bigger
+        # text the note is shown bigger by the same factor, and saved as before.
+        self.setMinimumSize(theme.px(BASE_MIN[0]), theme.px(BASE_MIN[1]))
+        self._base_size = (int(data.get("width", BASE_SIZE[0])), int(data.get("height", BASE_SIZE[1])))
+        self.resize(theme.px(self._base_size[0]), theme.px(self._base_size[1]))
+        self._shown_size = (self.width(), self.height())
         if "x" in data and "y" in data:
             # A place saved on a screen that is no longer connected: open on the main screen.
             wanted = QRect(int(data["x"]), int(data["y"]), self.width(), self.height())
@@ -72,6 +84,7 @@ class NoteWindow(QWidget, NoteFormatting):
 
         # The note as it is saved. The HTML is built again only after the text
         # changed, never for a move or a resize.
+        show_note_text_bigger(self.body)
         self._html = self.body.toHtml()
         self._text = self.body.toPlainText()
         self._html_dirty = False
@@ -114,7 +127,7 @@ class NoteWindow(QWidget, NoteFormatting):
 
     def _header_button(self, tooltip):
         button = QToolButton(self.header)
-        button.setIconSize(HEADER_ICON)
+        button.setIconSize(icon_size(18))
         button.setToolTip(tooltip)
         button.setAccessibleName(tooltip)
         return button
@@ -122,13 +135,14 @@ class NoteWindow(QWidget, NoteFormatting):
     def _build_header(self):
         self.header = DragHeader(self, on_moved=self._geometry_changed, parent=self.frame)
         self.header.setObjectName("noteHeader")
-        self.header.setFixedHeight(40)
+        self.header.setFixedHeight(theme.px(40))
         layout = QHBoxLayout(self.header)
         layout.setContentsMargins(8, 4, 6, 4)
         layout.setSpacing(6)
 
         # The pin is always the first thing at the far left.
         self.pin_btn = self._header_button("")
+        self.pin_btn.setAccessibleName("Keep on top")
         self.pin_btn.setCheckable(True)
         self.pin_btn.setChecked(self._always_on_top)
         layout.addWidget(self.pin_btn)
@@ -162,7 +176,7 @@ class NoteWindow(QWidget, NoteFormatting):
         bold_font = QFont(theme.FONT, theme.TEXT_PT)
         bold_font.setBold(True)
         self.bold_btn.setFont(bold_font)
-        self.bold_btn.setFixedWidth(30)
+        self.bold_btn.setFixedWidth(theme.px(30))
         self.bold_btn.setToolTip("Bold (Ctrl+B)")
         self.bold_btn.clicked.connect(self._toggle_bold)
         layout.addWidget(self.bold_btn)
@@ -173,7 +187,7 @@ class NoteWindow(QWidget, NoteFormatting):
         italic_font = QFont(theme.FONT, theme.TEXT_PT)
         italic_font.setItalic(True)
         self.italic_btn.setFont(italic_font)
-        self.italic_btn.setFixedWidth(30)
+        self.italic_btn.setFixedWidth(theme.px(30))
         self.italic_btn.setToolTip("Italic (Ctrl+I)")
         self.italic_btn.clicked.connect(self._toggle_italic)
         layout.addWidget(self.italic_btn)
@@ -184,14 +198,14 @@ class NoteWindow(QWidget, NoteFormatting):
         self.size_combo.setFont(QFont(theme.FONT, theme.TEXT_PT))
         for size in FONT_SIZES:
             self.size_combo.addItem(str(size), size)
-        self.size_combo.setFixedWidth(72)
-        self.size_combo.setMinimumHeight(30)
+        self.size_combo.setFixedWidth(theme.px(72))
+        self.size_combo.setMinimumHeight(theme.px(30))
         self.size_combo.currentIndexChanged.connect(self._apply_font_size)
         layout.addWidget(self.size_combo)
 
         # The colour button: nobody finds a right-click.
         self.color_btn = QToolButton(self.toolbar)
-        self.color_btn.setIconSize(HEADER_ICON)
+        self.color_btn.setIconSize(icon_size(18))
         self.color_btn.setToolTip("Colour of this note")
         self.color_btn.setAccessibleName("Colour of this note")
         self.color_btn.clicked.connect(self._show_color_menu)
@@ -201,7 +215,7 @@ class NoteWindow(QWidget, NoteFormatting):
 
         # The bin sits in the corner of every note, also at the smallest size.
         self.delete_btn = QToolButton(self.toolbar)
-        self.delete_btn.setIconSize(HEADER_ICON)
+        self.delete_btn.setIconSize(icon_size(18))
         self.delete_btn.setToolTip("Delete this note")
         self.delete_btn.setAccessibleName("Delete this note")
         self.delete_btn.clicked.connect(lambda: self.delete_requested.emit(self.note_id))
@@ -221,9 +235,9 @@ class NoteWindow(QWidget, NoteFormatting):
         on = self._always_on_top
         colors = PALETTE.get(self._color_key, PALETTE[DEFAULT_COLOR])
         self.pin_btn.setToolTip(
-            "Pinned: this note stays on top of other windows. Click to unpin."
+            "Keep on top is on: this note stays above other windows. Click to switch it off."
             if on
-            else "Not pinned: other windows can cover this note. Click to pin it on top."
+            else "Keep on top is off: other windows can cover this note. Click to keep it on top."
         )
         if on:
             self.pin_btn.setIcon(icons.icon("pin_on", colors["body"]))
@@ -368,14 +382,18 @@ class NoteWindow(QWidget, NoteFormatting):
                 self._updated_at = time.time()
             self._html_dirty = False
         self._saved_geometry = self._geometry()
+        if (self.width(), self.height()) != self._shown_size:
+            # resized by the user: back to the size at the normal text size
+            self._shown_size = (self.width(), self.height())
+            self._base_size = (int(round(self.width() / theme.SCALE)), int(round(self.height() / theme.SCALE)))
         return {
             "id": self.note_id,
             "html": self._html,
             "color": self._color_key,
             "x": self.x(),
             "y": self.y(),
-            "width": self.width(),
-            "height": self.height(),
+            "width": self._base_size[0],
+            "height": self._base_size[1],
             "font_size": self._preferred_font_size,
             "font_v": FONT_VERSION,
             "always_on_top": self._always_on_top,

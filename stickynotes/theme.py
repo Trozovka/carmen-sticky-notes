@@ -24,17 +24,86 @@ LOOK = {
 UNDO_BAR = {"bg": "#1E272C", "line": "#9FB3BD", "text": "#ECEFF1", "action": "#FF7043"}
 
 FONT = "Segoe UI"
-TEXT_PT = 12  # no text of the app is smaller than this
+BASE_TEXT_PT = 12  # no text of the app is smaller than this
 RADIUS = 6
-BAR_HEIGHT = 52
+BASE_BAR_HEIGHT = 52
+
+# ---------- the Windows "Text size" setting ----------
+# Windows has a setting "Text size" (Settings > Accessibility), from 100 to 225 %.
+# The app follows it: all its text, and the sizes that depend on text, grow by
+# that factor. It is read once, at the start.
+SCALE = 1.0
+TEXT_PT = BASE_TEXT_PT
+BAR_HEIGHT = BASE_BAR_HEIGHT
+TEXT_SIZE_SWITCH = "KANTAN_NOTES_TEXT_SIZE"  # for the author: a percent that is used in place of the Windows setting
+
+
+def scale_from(percent) -> float:
+    """The factor for a "Text size" percent. Windows allows 100 to 225; anything odd counts as 100."""
+    try:
+        value = int(str(percent).strip())
+    except (TypeError, ValueError):
+        return 1.0
+    if value < 100:
+        return 1.0
+    return min(value, 225) / 100.0
+
+
+def _windows_percent():
+    import sys
+
+    if sys.platform != "win32":
+        return 100
+    try:
+        import winreg
+
+        key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Accessibility")
+        try:
+            value, _kind = winreg.QueryValueEx(key, "TextScaleFactor")
+        finally:
+            winreg.CloseKey(key)
+        return value
+    except OSError:
+        return 100  # the setting was never changed
+
+
+def windows_text_scale(environ=None, read=_windows_percent) -> float:
+    """The factor to use: the author's switch if it is set, else the Windows setting."""
+    if environ is None:
+        import os
+
+        environ = os.environ
+    forced = environ.get(TEXT_SIZE_SWITCH)
+    if forced:
+        return scale_from(forced)
+    return scale_from(read())
+
+
+def set_scale(factor) -> float:
+    """Sets the factor for everything made after this call. Used once at the start (and by tests)."""
+    global SCALE, TEXT_PT, BAR_HEIGHT
+    SCALE = max(1.0, min(float(factor), 2.25))
+    TEXT_PT = pt(BASE_TEXT_PT)
+    BAR_HEIGHT = px(BASE_BAR_HEIGHT)
+    return SCALE
+
+
+def pt(points) -> int:
+    """A letter size in points at the text size in use."""
+    return int(round(points * SCALE))
+
+
+def px(pixels) -> int:
+    """A length that depends on text (a button, a row, a window) at the text size in use."""
+    return int(round(pixels * SCALE))
 
 
 def base_qss(t=LOOK) -> str:
     """Rules shared by the main window and by the small windows."""
     return f"""
 QLabel {{ color: {t['text']}; background: transparent; font-family: "{FONT}"; font-size: {TEXT_PT}pt; }}
-QLabel#heading {{ font-size: 13pt; font-weight: 600; }}
-QLabel#appName {{ font-size: 16pt; font-weight: 600; }}
+QLabel#heading {{ font-size: {pt(13)}pt; font-weight: 600; }}
+QLabel#appName {{ font-size: {pt(16)}pt; font-weight: 600; }}
 QLabel#muted {{ color: {t['muted']}; }}
 QLabel#good {{ color: {t['teal']}; font-weight: 600; }}
 QLabel#warn {{ color: {t['text']}; font-weight: 600; border-left: 4px solid {t['accent']}; padding-left: 8px; }}
@@ -69,7 +138,7 @@ def panel_qss(t=LOOK) -> str:
     return base_qss(t) + f"""
 #panel {{ background: {t['bg']}; border: 1px solid {t['teal']}; }}
 #panelHeader {{ background: {t['teal']}; border: none; }}
-QLabel#panelTitle {{ color: {t['on_teal']}; font-size: 13pt; font-weight: 600; }}
+QLabel#panelTitle {{ color: {t['on_teal']}; font-size: {pt(13)}pt; font-weight: 600; }}
 QToolButton#iconBtn {{ border: none; border-radius: {RADIUS}px; padding: 5px; background: transparent; }}
 QToolButton#iconBtn:hover {{ background: {t['bar_hover']}; }}
 QToolButton#iconBtn:pressed {{ background: {t['teal_strong']}; }}
@@ -79,8 +148,8 @@ QToolButton#iconBtn:pressed {{ background: {t['teal_strong']}; }}
 def combo_arrow_qss(arrow_url, selector="QComboBox") -> str:
     """The small arrow of a list box, drawn from the app's own picture."""
     return (
-        f"{selector}::drop-down {{ border: none; width: 24px; }}"
-        f'{selector}::down-arrow {{ image: url("{arrow_url}"); width: 12px; height: 12px; }}'
+        f"{selector}::drop-down {{ border: none; width: {px(24)}px; }}"
+        f'{selector}::down-arrow {{ image: url("{arrow_url}"); width: {px(12)}px; height: {px(12)}px; }}'
     )
 
 
@@ -89,8 +158,8 @@ def window_qss(arrow_url, t=LOOK) -> str:
     return base_qss(t) + combo_arrow_qss(arrow_url, "QComboBox#sizeBox") + f"""
 #mainWindow {{ background: {t['bg']}; }}
 #topBar {{ background: {t['teal']}; border: none; }}
-QLabel#brand {{ color: {t['on_teal']}; font-size: 14pt; font-weight: 600; }}
-QToolButton#barBtn {{ border: none; border-radius: 20px; background: transparent; }}
+QLabel#brand {{ color: {t['on_teal']}; font-size: {pt(14)}pt; font-weight: 600; }}
+QToolButton#barBtn {{ border: none; border-radius: {px(20)}px; background: transparent; }}
 QToolButton#barBtn:hover, QToolButton#barBtn:focus {{ background: {t['bar_hover']}; }}
 QToolButton#barBtn:pressed {{ background: {t['teal_strong']}; }}
 #listPane {{ background: {t['bg']}; border: none; border-right: 1px solid {t['line']}; }}
@@ -115,7 +184,7 @@ QComboBox#sizeBox:hover {{ background: {t['hover']}; }}
 QComboBox#sizeBox:focus {{ border: 1px solid {t['teal']}; }}
 QComboBox#sizeBox QAbstractItemView {{ background: {t['surface']}; color: {t['text']};
   selection-background-color: {t['teal_soft']}; selection-color: {t['text']}; outline: none; }}
-QComboBox#sizeBox QAbstractItemView::item {{ padding: 6px 10px; min-height: 24px; }}
+QComboBox#sizeBox QAbstractItemView::item {{ padding: 6px 10px; min-height: {px(24)}px; }}
 #undoStrip {{ background: {UNDO_BAR['bg']}; border-radius: {RADIUS}px; }}
 #undoStrip QLabel {{ color: {UNDO_BAR['text']}; }}
 #undoStrip QPushButton {{ color: {UNDO_BAR['action']}; background: transparent; border: none; font-weight: 700;

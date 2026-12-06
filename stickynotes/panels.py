@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from . import APP_NAME, __version__, theme
-from .chrome import Panel
+from .chrome import Panel, main_screen
 
 WEBSITE_URL = "https://captainmunar.com"
 CONTACT_EMAIL = "hello@captainmunar.com"
@@ -67,7 +67,8 @@ def how_to_sections(data_path):
         (
             "Search",
             "Type in the search box. The list shows only the notes with these words, "
-            "in the title or in the text. Press Esc to see all notes again.",
+            "in the title or in the text. The words are marked in the open note. "
+            "Press Esc to see all notes again.",
         ),
         (
             "Pin",
@@ -76,8 +77,8 @@ def how_to_sections(data_path):
         (
             "Sticky note",
             "Sticky note opens the note in a small window of its own. It stays on your desktop "
-            "while you work in other programs. The pin at the top left of a sticky note keeps it "
-            "above other windows. The cross closes the sticky note. The note is kept, and it is "
+            "while you work in other programs. Keep on top, the pin at the top left of a sticky "
+            "note, keeps it above other windows. The cross closes the sticky note. The note is kept, and it is "
             "back in the main window.",
         ),
         (
@@ -85,6 +86,11 @@ def how_to_sections(data_path):
             "B is bold. I is italic. The number is the letter size. "
             "The colour button changes the paper colour of the note. "
             "The colour of new notes is set in the settings menu, the gear at the top right.",
+        ),
+        (
+            "Text size",
+            f"{APP_NAME} follows the Text size setting of Windows (Settings, Accessibility). "
+            "Change it there, then start the program again.",
         ),
         (
             "Delete and Undo",
@@ -117,8 +123,9 @@ def how_to_sections(data_path):
 class HowToPanel(Panel):
     def __init__(self, data_path):
         super().__init__("How to use", resizable=True, auto_size=False)
-        self.setMinimumSize(360, 300)
-        self.resize(520, 600)
+        self.setMinimumSize(theme.px(360), theme.px(300))
+        area = main_screen()
+        self.resize(min(theme.px(520), area.width() - 16), min(theme.px(600), area.height() - 16))
         self.body.setContentsMargins(0, 0, 0, 0)
         scroll = QScrollArea(self)
         scroll.setWidgetResizable(True)
@@ -153,13 +160,13 @@ class UpdatePanel(Panel):
 
         self._opener = opener
         self._url = None
-        self.setFixedWidth(420)
+        self.setFixedWidth(theme.px(420))
         self.checker = UpdateChecker(fetch, self) if fetch is not None else UpdateChecker(parent=self)
         self.checker.finished.connect(self._show_result)
 
         self.body.addWidget(self.label(f"{APP_NAME} {__version__}", "heading"))
         self.status = self.label("")
-        self.status.setMinimumHeight(52)
+        self.status.setMinimumHeight(theme.px(52))
         self.status.setAlignment(Qt.AlignLeft | Qt.AlignTop)
         self.body.addWidget(self.status)
         row = QHBoxLayout()
@@ -225,12 +232,12 @@ class SuggestPanel(Panel):
     def __init__(self, opener=open_url):
         super().__init__("Suggest an improvement")
         self._opener = opener
-        self.setFixedWidth(480)
+        self.setFixedWidth(theme.px(480))
 
         self.body.addWidget(self.label("What would you like?", "heading"))
         self.body.addWidget(self.label("Something missing, something wrong, something hard to find."))
         self.text = QPlainTextEdit(self)
-        self.text.setFixedHeight(130)
+        self.text.setFixedHeight(theme.px(130))
         self.text.setTabChangesFocus(True)
         self.body.addWidget(self.text)
         self.body.addWidget(self.label("Your email (optional, if you want a reply)"))
@@ -292,7 +299,7 @@ class SuggestPanel(Panel):
 class AboutPanel(Panel):
     def __init__(self):
         super().__init__(f"About {APP_NAME}")
-        self.setFixedWidth(420)
+        self.setFixedWidth(theme.px(420))
         self.body.setSpacing(8)
         self.name_label = self.label(APP_NAME, "appName")
         self.body.addWidget(self.name_label)

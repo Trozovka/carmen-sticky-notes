@@ -13,11 +13,12 @@ By John Winsome Munar, Master Mariner. [captainmunar.com](https://captainmunar.c
 ## What it is
 
 - One window with all your notes. The list is on the left, the note you chose is on the right.
-- Search as you type, in titles and in text.
+- Search as you type, in titles and in text. The found words are marked in the open note.
 - Pinned notes stay at the top of the list. The other notes follow, the one changed last first.
 - Any note can be a sticky note: a small window of its own that can stay above every other program.
 - Bold, italic, and letter sizes from 10 to 72.
 - Seven paper colours: yellow, green, pink, purple, blue, grey, charcoal.
+- It follows the Windows "Text size" setting (Settings, Accessibility): bigger text in Windows gives bigger text and buttons in the app.
 - It saves by itself. Text, place, size and colour are back the next time you start it.
 - Undo for a deleted note.
 - Keys for everything you do often.
@@ -39,9 +40,9 @@ An update is installed the same way, over the old one. Your notes are kept.
 
 - **Write.** Click a note in the list. It opens on the right. Type. It saves by itself. The first line of a note is its title in the list.
 - **New note.** Click **New note** or press Ctrl+N.
-- **Search.** Type in the search box. The list shows only the notes with these words, in the title or in the text. Press Esc to see all notes again.
+- **Search.** Type in the search box. The list shows only the notes with these words, in the title or in the text, and marks these words in the open note. Press Esc to see all notes again.
 - **Pin.** **Pin** keeps a note at the top of the list.
-- **Sticky note.** **Sticky note** opens the note in a small window of its own. It stays on your desktop while you work in other programs. Drag it by its top strip. Drag an edge or a corner to resize it. The pin at the top left of a sticky note keeps it above other windows. The cross closes the sticky note. The note is kept, and it is back in the main window.
+- **Sticky note.** **Sticky note** opens the note in a small window of its own. It stays on your desktop while you work in other programs. Drag it by its top strip. Drag an edge or a corner to resize it. **Keep on top**, the pin at the top left of a sticky note, keeps it above other windows. The cross closes the sticky note. The note is kept, and it is back in the main window.
 - **Letters and colours.** B is bold, I is italic, the number is the letter size. The colour button changes the paper colour of the note.
 - **Delete and Undo.** **Delete** removes a note at once. "Note deleted. Undo" then shows for 8 seconds. Click **Undo** and the note is back as it was.
 - **Close.** Closing the window does not stop the program. Its icon stays next to the clock. Click the icon to open the window again.
@@ -128,6 +129,7 @@ python tests\test_storage_safety.py
 python tests\test_single_instance.py
 python tests\smoke_test.py
 python tests\test_main_window.py
+python tests\test_text_size.py
 python tests\test_wording.py
 ```
 

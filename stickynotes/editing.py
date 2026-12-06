@@ -5,9 +5,10 @@ window. A class that uses `NoteFormatting` has these parts:
 `body` (QTextEdit), `bold_btn`, `italic_btn`, `size_combo`,
 `_preferred_font_size` and `request_save()`."""
 
-from PySide6.QtGui import QFont, QKeySequence, QShortcut, QTextCharFormat, QTextCursor
+from PySide6.QtGui import QFont, QImage, QKeySequence, QPaintDevice, QShortcut, QTextCharFormat, QTextCursor
 from PySide6.QtCore import Qt
 
+from . import theme
 from .fonts import NOTE_FONT_FAMILY, NOTE_FONT_SIZE
 
 FONT_SIZES = [10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 56, 64, 72]
@@ -15,6 +16,29 @@ DEFAULT_FONT_SIZE = NOTE_FONT_SIZE
 DEFAULT_FONT_FAMILY = NOTE_FONT_FAMILY
 OLD_DEFAULT_FONT_SIZE = 12  # up to v1.4.0 (Calibri 12)
 FONT_VERSION = 2
+
+
+class _BiggerLetters(QImage):
+    """Tells the text of a note that one point is bigger, by the Windows text size."""
+
+    def __init__(self, factor):
+        super().__init__(1, 1, QImage.Format_ARGB32)
+        self._factor = factor
+
+    def metric(self, what):
+        value = super().metric(what)
+        if what in (QPaintDevice.PdmDpiX, QPaintDevice.PdmDpiY):
+            return int(round(value * self._factor))
+        return value
+
+
+def show_note_text_bigger(body):
+    """The letters of a note are SHOWN bigger by the Windows text size. The note
+    itself is not changed: a letter size of 14 is saved as 14 and the size list says 14."""
+    if theme.SCALE <= 1.0:
+        return
+    body._bigger_letters = _BiggerLetters(theme.SCALE)  # kept, or it would be thrown away while in use
+    body.document().documentLayout().setPaintDevice(body._bigger_letters)
 
 
 class NoteFormatting:

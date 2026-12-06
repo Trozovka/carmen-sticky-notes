@@ -140,3 +140,21 @@ check(NoteStore(old_settings).load()["settings"] == {"look": "night", "list_on_t
       "settings saved by 2.0.0 are read as they are, nothing is dropped")
 
 print(f"storage safety: {checks} checks passed")
+
+# Two old folders used at different times: every note comes over, the newest copy of each.
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d)
+    def put(folder, notes):
+        (root / folder).mkdir()
+        (root / folder / "notes_data.json").write_text(
+            json.dumps({"notes": notes, "last_active_id": None, "settings": {}}), encoding="utf-8")
+    put("Simple Sticky Notes", [{"id": "a", "html": "a new", "updated_at": 200.0}, {"id": "b", "html": "b old", "updated_at": 100.0}])
+    put("Trozovka Notes", [{"id": "a", "html": "a old", "updated_at": 100.0}, {"id": "b", "html": "b new", "updated_at": 300.0},
+                           {"id": "c", "html": "only here", "updated_at": 50.0}, {"html": "no id"}, "not a note"])
+    before = (root / "Trozovka Notes" / "notes_data.json").read_bytes()
+    merged = {n["id"]: n["html"] for n in json.loads(migrate_once(root).read_text(encoding="utf-8"))["notes"]}
+    check(merged == {"a": "a new", "b": "b new", "c": "only here"}, "two old folders: all notes, the newest copy of each")
+    check((root / "Trozovka Notes" / "notes_data.json").read_bytes() == before, "the old file is only read")
+    check(not list((root / "Kantan Notes").glob("*.tmp")), "no temp file left")
+
+print(f"storage safety with the merge: {checks} checks passed")

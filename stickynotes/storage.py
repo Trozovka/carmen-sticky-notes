@@ -43,7 +43,60 @@ def migrate_once(root: Path) -> Path:
                     pass
         if copied:
             break
+    _merge_older_folders(Path(root), new_file)
     return new_file
+
+
+def _changed_at(note: dict) -> float:
+    try:
+        return float(note.get("updated_at") or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _merge_older_folders(root: Path, new_file: Path) -> None:
+    """A user may have used two older names of the app at different times, each
+    with its own notes file. After the first copy, every note that is only in
+    another old folder is added, and of a note that is in both the one changed
+    last is kept. No note is lost. The old files are only read."""
+    if not new_file.is_file():
+        return
+    import json
+
+    try:
+        doc = json.loads(new_file.read_text(encoding="utf-8"))
+        notes = doc.get("notes")
+        if not isinstance(notes, list):
+            return
+    except (OSError, ValueError, AttributeError):
+        return
+    by_id = {n.get("id"): i for i, n in enumerate(notes) if isinstance(n, dict)}
+    changed = False
+    for folder in OLD_DATA_FOLDERS:
+        try:
+            other = json.loads((root / folder / DATA_NAME).read_text(encoding="utf-8")).get("notes")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if not isinstance(other, list):
+            continue
+        for note in other:
+            if not isinstance(note, dict) or note.get("id") is None:
+                continue
+            at = by_id.get(note["id"])
+            if at is None:
+                by_id[note["id"]] = len(notes)
+                notes.append(note)
+                changed = True
+            elif _changed_at(note) > _changed_at(notes[at]):
+                notes[at] = note
+                changed = True
+    if changed:
+        tmp = new_file.with_name(new_file.name + ".tmp")
+        try:
+            tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
+            os.replace(tmp, new_file)
+        except OSError:
+            pass
 
 
 def _default_data_path() -> Path:

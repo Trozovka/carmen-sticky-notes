@@ -122,6 +122,8 @@ def main():
     env = dict(os.environ, LOCALAPPDATA=root, KANTAN_NOTES_TIMING=steps)
     times = []
     for i in range(runs):
+        if os.path.isfile(steps):
+            os.remove(steps)  # late lines of the run before
         began = time.time()
         proc, seen = one_run(exe, env)
         print(f"run {i + 1}: {'no window' if seen is None else f'{seen * 1000:.0f} ms'}", flush=True)
@@ -130,11 +132,11 @@ def main():
         if i in (0, runs - 1):
             time.sleep(1.0)
             show_steps(steps, began)
-        elif os.path.isfile(steps):
-            os.remove(steps)
         if i == runs - 1 and seen is not None:
             # A second start while the first copy runs: how long until it has handed over and left.
             time.sleep(1.5)
+            if os.path.isfile(steps):
+                os.remove(steps)
             again = time.perf_counter()
             began = time.time()
             second = subprocess.Popen([exe], env=env)

@@ -386,10 +386,14 @@ class NoteEditor(QWidget, NoteFormatting):
         self.saved_label.setText("")
         self.changed.emit()
 
-    def show_saved(self):
-        if self.note_id is not None:
+    def show_saved(self, ok=True):
+        if not ok:
+            self.saved_label.setText("Not saved yet. Trying again.")
+        elif self.note_id is not None:
             self.saved_label.setText("Saved")
             self._show_changed()
+        else:
+            self.saved_label.setText("")
 
     def _show_changed(self):
         self.changed_label.setText(notebook.changed_text(self._updated_at))
@@ -940,8 +944,8 @@ class MainWindow(QWidget):
     def show_undo(self, on):
         self.undo_strip.setVisible(bool(on))
 
-    def show_saved(self):
-        self.editor.show_saved()
+    def show_saved(self, ok=True):
+        self.editor.show_saved(ok)
 
     # ---------- place and size ----------
     def restore_state(self, saved):

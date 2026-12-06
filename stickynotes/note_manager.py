@@ -21,6 +21,7 @@ from .storage import NoteStore
 
 SAVE_DEBOUNCE_MS = 600
 UNDO_MS = 8000  # how long "Note deleted. Undo" stays
+RETRY_SAVE_MS = 5000  # a save that failed is tried again after this time
 TRAY_HINT = "is still running. Click its icon next to the clock to open it again."
 
 
@@ -46,6 +47,11 @@ class NoteManager:
         self._save_timer.setSingleShot(True)
         self._save_timer.setInterval(SAVE_DEBOUNCE_MS)
         self._save_timer.timeout.connect(self._save_all)
+
+        self._retry_timer = QTimer()  # after a save that failed
+        self._retry_timer.setSingleShot(True)
+        self._retry_timer.setInterval(RETRY_SAVE_MS)
+        self._retry_timer.timeout.connect(self._save_all)
 
         # Deleted notes that Undo can still bring back, newest last:
         # (note dict, place in the store, was it a sticky note).
@@ -423,10 +429,21 @@ class NoteManager:
 
     def _save_all(self):
         self.flush()
-        self.store.save(list(self.all_notes.values()), self.last_active_id, self.settings)
+        try:
+            self.store.save(list(self.all_notes.values()), self.last_active_id, self.settings)
+        except OSError:
+            # The disk is full, or the file cannot be written just now. Nothing is lost
+            # from the program; say so and try again in a few seconds.
+            if self.main is not None:
+                self.main.refresh_if_changed()
+                self.main.show_saved(False)
+            if not self._quitting:
+                self._retry_timer.start()
+            return False
         if self.main is not None:
             self.main.refresh_if_changed()  # the list follows what was typed
             self.main.show_saved()
+        return True
 
     # ---------- the small windows of the settings menu ----------
     def _panel(self, key, make):

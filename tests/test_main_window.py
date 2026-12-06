@@ -568,6 +568,28 @@ check("the button makes one", len(first.all_notes) == 1 and first_main.stack.cur
 first._save_timer.stop()
 first_main.hide()
 
+# ----- a save that fails is said and tried again -----
+real_save = manager.store.save
+
+
+def no_room(*args):
+    raise OSError("disk full")
+
+
+main.select("e")
+main.editor.body.setPlainText("Crew change list, disk was full")
+manager.store.save = no_room
+manager._save_timer.stop()
+check("a save that fails does not stop the program", manager._save_all() is False)
+check("the window says the note is not saved yet", main.editor.saved_label.text() == "Not saved yet. Trying again.")
+check("the note is still in the program and a new try is set", manager.all_notes["e"]["text"] == "Crew change list, disk was full"
+      and manager._retry_timer.isActive() and manager._retry_timer.interval() == 5000)
+manager.store.save = real_save
+manager._retry_timer.timeout.emit()
+manager._retry_timer.stop()
+check("the next try saves it", main.editor.saved_label.text() == "Saved"
+      and {n["id"]: n for n in NoteStore(tmp).load()["notes"]}["e"]["text"] == "Crew change list, disk was full")
+
 # ----- quitting keeps everything, and sticky notes stay sticky notes -----
 manager.pop_out("d")
 main.select("e")
@@ -582,6 +604,7 @@ check("a sticky note open at Quit is a sticky note at the next start", final["d"
 
 for other in (again, second, third, fourth, fifth, first, manager):
     other._save_timer.stop()
+    other._retry_timer.stop()
     other._undo_timer.stop()
     if other.tray is not None:
         other.tray.hide()

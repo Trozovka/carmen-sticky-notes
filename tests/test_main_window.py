@@ -24,7 +24,7 @@ from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QPushB
 from stickynotes import APP_NAME, storage, theme  # noqa: E402
 from stickynotes.chrome import main_screen  # noqa: E402
 from stickynotes.fonts import load_note_fonts  # noqa: E402
-from stickynotes.main_window import DEFAULT_SIZE, MIN_SIZE, MainWindow  # noqa: E402
+from stickynotes.main_window import COMPACT_BELOW, DEFAULT_SIZE, MIN_SIZE, MainWindow  # noqa: E402
 from stickynotes.note_manager import NoteManager  # noqa: E402
 from stickynotes.palette import PALETTE  # noqa: E402
 from stickynotes.storage import NoteStore  # noqa: E402
@@ -523,8 +523,16 @@ check("search and New note fit beside each other", main.search.width() >= 90 and
 main.resize(784, 600)
 main.splitter.setSizes([260, 524])
 app.processEvents()
-check("at a normal size the buttons show their words",
-      main.editor.width() < 640 or main.editor.pin_btn.toolButtonStyle() == Qt.ToolButtonTextBesideIcon)
+check("the screen of the test is wide enough to try the words on the buttons", main.editor.width() < COMPACT_BELOW)
+main.editor.resize(COMPACT_BELOW + 10, main.editor.height())
+app.processEvents()
+check("with room for them the buttons show their words, and they still fit",
+      main.editor.pin_btn.toolButtonStyle() == Qt.ToolButtonTextBesideIcon
+      and main.editor.delete_btn.text() == "Delete" and main.editor.sticky_btn.text() == "Sticky note"
+      and main.editor.tools.rect().contains(main.editor.delete_btn.geometry())
+      and main.editor.color_btn.geometry().right() < main.editor.pin_btn.geometry().left())
+main.resize(783, 600)
+app.processEvents()
 
 # ----- closing the window does not stop the program; a second start shows it again -----
 main.activateWindow()

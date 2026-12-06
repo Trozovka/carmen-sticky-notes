@@ -32,8 +32,8 @@ DisableProgramGroupPage=yes
 ; The page that asks for the folder is always shown, so the user can
 ; choose another drive (D: for example) and not only the C: default.
 DisableDirPage=no
-ArchitecturesAllowed=x64
-ArchitecturesInstallIn64BitMode=x64
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
 ; The running program holds this name (see stickynotes\knock.py). Setup and
 ; the uninstaller ask the user to quit Kantan Notes first, so no file is in use.
 AppMutex=KantanNotes.Running

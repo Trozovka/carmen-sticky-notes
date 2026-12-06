@@ -95,7 +95,7 @@ shot(main.colour_menu, "settings-colour-of-new-notes.png")
 shot(manager.show_how_to(), "how-to.png")
 shot(manager.show_about(), "about.png")
 suggest = manager.show_suggest()
-suggest.text.setPlainText("A search box in the Notes List would help.")
+suggest.text.setPlainText("A way to print a note would help.")
 shot(suggest, "suggest.png")
 for status, result in (
     ("could-not", {"status": "error", "latest": None, "url": None}),

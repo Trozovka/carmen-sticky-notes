@@ -35,7 +35,7 @@ DEFAULT_SIZE = QSize(1040, 680)
 DEFAULT_LIST_WIDTH = 340
 MIN_LIST_WIDTH = 260
 MIN_NOTE_WIDTH = 380
-COMPACT_BELOW = 640  # a narrower note side shows the right-hand buttons as icons only
+COMPACT_BELOW = 590  # a narrower note side shows the right-hand buttons as icons only
 
 MENU_ITEMS = (
     ("how_to", "How to use"),

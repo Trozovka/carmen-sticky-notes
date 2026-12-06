@@ -1,126 +1,139 @@
-"""The Kantan look: one set of colours for day and one for night.
+"""The look of the app: one set of colours, the same as the sister desktop tools
+(teal top bar, white and cream surfaces). There is one look only.
 
-This file is kept small and free of Qt, so the sister apps (Kantan PDF,
-Kantan Resizer) can copy it as it is and use the same values."""
+This file is free of Qt, so it can be read and tested without a screen."""
 
-import sys
-
-DAY = {
-    "name": "day",
-    "bg": "#F7F5F0",
+LOOK = {
+    "bg": "#F7F5F0",  # cream, behind everything
     "surface": "#FFFFFF",
     "text": "#1F2A30",
     "muted": "#5A6B73",
     "line": "#D9DEE1",
-    "teal": "#00695C",
+    "teal": "#00695C",  # the top bar and the main buttons
     "accent": "#E8590C",
     # made from the values above
-    "on_teal": "#FFFFFF",  # text on a teal button
-    "hover": "#E6ECEB",  # a button under the mouse
+    "teal_strong": "#00574C",  # a teal button under the mouse
+    "on_teal": "#FFFFFF",  # text on teal
+    "teal_soft": "#E5F0EF",  # the chosen row (teal at 10 % on white)
+    "hover": "#EEF1F0",  # a button or a row under the mouse
+    "bar_hover": "#247F74",  # a button on the top bar under the mouse (white at 14 % on teal)
+    "danger": "#B3261E",
 }
 
-NIGHT = {
-    "name": "night",
-    "bg": "#1E272C",
-    "surface": "#263238",
-    "text": "#ECEFF1",
-    "muted": "#9FB3BD",
-    "line": "#37474F",
-    "teal": "#4DB6AC",
-    "accent": "#FF7043",
-    "on_teal": "#1E272C",
-    "hover": "#324047",
-}
-
-LOOKS = ("day", "night", "system")  # "system" = Same as Windows
-LOOK_NAMES = {"day": "Day", "night": "Night", "system": "Same as Windows"}
-DEFAULT_LOOK = "system"
+# The "Note deleted. Undo" bar is dark on purpose, so it stands out on any paper colour.
+UNDO_BAR = {"bg": "#1E272C", "line": "#9FB3BD", "text": "#ECEFF1", "action": "#FF7043"}
 
 FONT = "Segoe UI"
+TEXT_PT = 12  # no text of the app is smaller than this
+RADIUS = 6
+BAR_HEIGHT = 52
 
 
-def windows_is_night() -> bool:
-    """True when Windows itself is set to the dark look for apps."""
-    if sys.platform != "win32":
-        return False
-    try:
-        import winreg
-
-        key = winreg.OpenKey(
-            winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
-        )
-        try:
-            value, _ = winreg.QueryValueEx(key, "AppsUseLightTheme")
-        finally:
-            winreg.CloseKey(key)
-        return value == 0
-    except OSError:
-        return False
-
-
-def tokens_for(look, system_night=None) -> dict:
-    """The colours for "day", "night" or "system". Anything else counts as "system"."""
-    if look == "day":
-        return DAY
-    if look == "night":
-        return NIGHT
-    if system_night is None:
-        system_night = windows_is_night()
-    return NIGHT if system_night else DAY
-
-
-def panel_qss(t) -> str:
-    """Qt style sheet for the windows of the app (list, pages, forms). Notes keep their paper colours."""
+def base_qss(t=LOOK) -> str:
+    """Rules shared by the main window and by the small windows."""
     return f"""
-#panel {{ background: {t['bg']}; border: 1px solid {t['line']}; }}
-#panelHeader {{ background: {t['surface']}; border: none; border-bottom: 1px solid {t['line']}; }}
-QLabel {{ color: {t['text']}; background: transparent; font-family: "{FONT}"; font-size: 10.5pt; }}
-QLabel#panelTitle {{ font-size: 11pt; font-weight: 600; }}
-QLabel#heading {{ font-size: 12pt; font-weight: 600; }}
-QLabel#appName {{ font-size: 15pt; font-weight: 600; }}
-QLabel#muted {{ color: {t['muted']}; font-size: 9.5pt; }}
+QLabel {{ color: {t['text']}; background: transparent; font-family: "{FONT}"; font-size: {TEXT_PT}pt; }}
+QLabel#heading {{ font-size: 13pt; font-weight: 600; }}
+QLabel#appName {{ font-size: 16pt; font-weight: 600; }}
+QLabel#muted {{ color: {t['muted']}; }}
 QLabel#good {{ color: {t['teal']}; font-weight: 600; }}
 QLabel#warn {{ color: {t['text']}; font-weight: 600; border-left: 4px solid {t['accent']}; padding-left: 8px; }}
-QLabel#link {{ color: {t['teal']}; }}
-QToolButton#iconBtn {{ border: none; border-radius: 6px; padding: 5px; background: transparent; }}
-QToolButton#iconBtn:hover {{ background: {t['hover']}; }}
-QToolButton#iconBtn:pressed {{ background: {t['line']}; }}
-QToolButton#pinBtn {{ border: 1px dashed {t['muted']}; border-radius: 6px; padding: 4px; background: transparent; }}
-QToolButton#pinBtn:hover {{ background: {t['hover']}; }}
-QToolButton#pinBtn:checked {{ border: 1px solid {t['teal']}; background: {t['teal']}; }}
 QPushButton {{ color: {t['text']}; background: {t['surface']}; border: 1px solid {t['line']};
-  border-radius: 6px; padding: 7px 16px; font-family: "{FONT}"; font-size: 10.5pt; }}
-QPushButton:hover {{ border: 1px solid {t['teal']}; }}
-QPushButton:pressed {{ background: {t['hover']}; }}
+  border-radius: {RADIUS}px; padding: 7px 14px; font-family: "{FONT}"; font-size: {TEXT_PT}pt; }}
+QPushButton:hover {{ background: {t['hover']}; }}
+QPushButton:pressed {{ background: {t['line']}; }}
+QPushButton:focus {{ border: 1px solid {t['teal']}; }}
+QPushButton:disabled {{ color: {t['muted']}; }}
 QPushButton#primary {{ color: {t['on_teal']}; background: {t['teal']}; border: 1px solid {t['teal']}; font-weight: 600; }}
+QPushButton#primary:hover {{ background: {t['teal_strong']}; border: 1px solid {t['teal_strong']}; }}
+QPushButton#primary:focus {{ border: 1px solid {t['text']}; }}
 QPlainTextEdit, QLineEdit {{ color: {t['text']}; background: {t['surface']}; border: 1px solid {t['line']};
-  border-radius: 6px; padding: 6px; font-family: "{FONT}"; font-size: 10.5pt;
+  border-radius: {RADIUS}px; padding: 6px 9px; font-family: "{FONT}"; font-size: {TEXT_PT}pt;
   selection-background-color: {t['teal']}; selection-color: {t['on_teal']}; }}
 QPlainTextEdit:focus, QLineEdit:focus {{ border: 1px solid {t['teal']}; }}
-QRadioButton {{ color: {t['text']}; background: transparent; font-family: "{FONT}"; font-size: 10.5pt; spacing: 10px; padding: 4px 0; }}
-QRadioButton::indicator {{ width: 14px; height: 14px; border-radius: 9px; border: 2px solid {t['muted']}; background: {t['surface']}; }}
-QRadioButton::indicator:checked {{ border: 5px solid {t['teal']}; width: 8px; height: 8px; background: {t['on_teal']}; }}
 QScrollArea {{ background: transparent; border: none; }}
 #scrollBody {{ background: transparent; }}
-#noteRow {{ background: {t['surface']}; border: 1px solid {t['line']}; border-radius: 8px; }}
-#noteRow:hover {{ border: 1px solid {t['teal']}; }}
 #rule {{ background: {t['line']}; border: none; }}
-QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
-QScrollBar::handle:vertical {{ background: {t['line']}; border-radius: 3px; min-height: 30px; }}
+QScrollBar:vertical {{ background: transparent; width: 12px; margin: 2px; }}
+QScrollBar::handle:vertical {{ background: {t['line']}; border-radius: 4px; min-height: 30px; }}
 QScrollBar::handle:vertical:hover {{ background: {t['muted']}; }}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
 QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: transparent; }}
-QToolTip {{ color: {t['text']}; background: {t['surface']}; border: 1px solid {t['line']}; padding: 4px; }}
+QToolTip {{ color: {t['text']}; background: {t['surface']}; border: 1px solid {t['line']}; padding: 4px;
+  font-family: "{FONT}"; font-size: {TEXT_PT}pt; }}
 """
 
 
-def menu_qss(t) -> str:
-    """Qt style sheet for menus (the gear menu, the menu of the icon next to the clock)."""
+def panel_qss(t=LOOK) -> str:
+    """The small windows (How to use, Check for updates, Suggest an improvement, About)."""
+    return base_qss(t) + f"""
+#panel {{ background: {t['bg']}; border: 1px solid {t['teal']}; }}
+#panelHeader {{ background: {t['teal']}; border: none; }}
+QLabel#panelTitle {{ color: {t['on_teal']}; font-size: 13pt; font-weight: 600; }}
+QToolButton#iconBtn {{ border: none; border-radius: {RADIUS}px; padding: 5px; background: transparent; }}
+QToolButton#iconBtn:hover {{ background: {t['bar_hover']}; }}
+QToolButton#iconBtn:pressed {{ background: {t['teal_strong']}; }}
+"""
+
+
+def combo_arrow_qss(arrow_url, selector="QComboBox") -> str:
+    """The small arrow of a list box, drawn from the app's own picture."""
+    return (
+        f"{selector}::drop-down {{ border: none; width: 24px; }}"
+        f'{selector}::down-arrow {{ image: url("{arrow_url}"); width: 12px; height: 12px; }}'
+    )
+
+
+def window_qss(arrow_url, t=LOOK) -> str:
+    """The main window: teal top bar, the list of notes on the left, the note on the right."""
+    return base_qss(t) + combo_arrow_qss(arrow_url, "QComboBox#sizeBox") + f"""
+#mainWindow {{ background: {t['bg']}; }}
+#topBar {{ background: {t['teal']}; border: none; }}
+QLabel#brand {{ color: {t['on_teal']}; font-size: 14pt; font-weight: 600; }}
+QToolButton#barBtn {{ border: none; border-radius: 20px; background: transparent; }}
+QToolButton#barBtn:hover, QToolButton#barBtn:focus {{ background: {t['bar_hover']}; }}
+QToolButton#barBtn:pressed {{ background: {t['teal_strong']}; }}
+#listPane {{ background: {t['bg']}; border: none; border-right: 1px solid {t['line']}; }}
+#editorPane, #editorTools, #statusRow {{ background: {t['surface']}; }}
+#editorTools {{ border: none; border-bottom: 1px solid {t['line']}; }}
+#statusRow {{ border: none; border-top: 1px solid {t['line']}; }}
+QListView#noteList {{ background: {t['bg']}; border: none; outline: none; }}
+QToolButton#toolBtn {{ color: {t['text']}; background: {t['surface']}; border: 1px solid {t['line']};
+  border-radius: {RADIUS}px; padding: 5px 9px; font-family: "{FONT}"; font-size: {TEXT_PT}pt; }}
+QToolButton#toolBtn:hover {{ background: {t['hover']}; }}
+QToolButton#toolBtn:pressed {{ background: {t['line']}; }}
+QToolButton#toolBtn:focus {{ border: 1px solid {t['teal']}; }}
+QToolButton#toolBtn:checked {{ color: {t['on_teal']}; background: {t['teal']}; border: 1px solid {t['teal']}; }}
+QToolButton#toolBtn:disabled {{ color: {t['muted']}; }}
+QToolButton#newBtn {{ color: {t['on_teal']}; background: {t['teal']}; border: 1px solid {t['teal']};
+  border-radius: {RADIUS}px; padding: 6px 12px; font-family: "{FONT}"; font-size: {TEXT_PT}pt; font-weight: 600; }}
+QToolButton#newBtn:hover {{ background: {t['teal_strong']}; border: 1px solid {t['teal_strong']}; }}
+QToolButton#newBtn:focus {{ border: 1px solid {t['text']}; }}
+QComboBox#sizeBox {{ color: {t['text']}; background: {t['surface']}; border: 1px solid {t['line']};
+  border-radius: {RADIUS}px; padding: 4px 8px; font-family: "{FONT}"; font-size: {TEXT_PT}pt; }}
+QComboBox#sizeBox:hover {{ background: {t['hover']}; }}
+QComboBox#sizeBox:focus {{ border: 1px solid {t['teal']}; }}
+QComboBox#sizeBox QAbstractItemView {{ background: {t['surface']}; color: {t['text']};
+  selection-background-color: {t['teal_soft']}; selection-color: {t['text']}; outline: none; }}
+QComboBox#sizeBox QAbstractItemView::item {{ padding: 6px 10px; min-height: 24px; }}
+#undoStrip {{ background: {UNDO_BAR['bg']}; border-radius: {RADIUS}px; }}
+#undoStrip QLabel {{ color: {UNDO_BAR['text']}; }}
+#undoStrip QPushButton {{ color: {UNDO_BAR['action']}; background: transparent; border: none; font-weight: 700;
+  padding: 4px 10px; }}
+#undoStrip QPushButton:hover, #undoStrip QPushButton:focus {{ text-decoration: underline; }}
+QSplitter::handle {{ background: {t['line']}; }}
+"""
+
+
+def menu_qss(t=LOOK) -> str:
+    """Menus: the gear menu, the colour menu, the menu of the icon next to the clock."""
     return f"""
-QMenu {{ background: {t['surface']}; color: {t['text']}; border: 1px solid {t['line']}; padding: 6px;
-  font-family: "{FONT}"; font-size: 10.5pt; }}
-QMenu::item {{ padding: 8px 22px 8px 12px; border-radius: 5px; }}
+QMenu {{ background: {t['surface']}; color: {t['text']}; border: 1px solid {t['line']}; border-radius: 8px;
+  padding: 6px; font-family: "{FONT}"; font-size: {TEXT_PT}pt; }}
+QMenu::item {{ padding: 9px 24px 9px 14px; border-radius: 5px; }}
 QMenu::item:selected {{ background: {t['hover']}; color: {t['text']}; }}
+QMenu::item:disabled {{ color: {t['muted']}; }}
 QMenu::icon {{ padding-left: 10px; }}
 QMenu::separator {{ height: 1px; background: {t['line']}; margin: 5px 8px; }}
+QMenu::right-arrow {{ width: 10px; height: 10px; margin-right: 6px; }}
 """

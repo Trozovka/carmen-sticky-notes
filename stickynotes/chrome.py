@@ -4,11 +4,22 @@ header ("Panel"), and keeping a window on a screen that is connected."""
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import QComboBox, QFrame, QHBoxLayout, QLabel, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QComboBox, QFrame, QHBoxLayout, QLabel, QMenu, QToolButton, QVBoxLayout, QWidget
 
 from . import icons, theme
 
 ICON_SIZE = QSize(20, 20)
+
+
+def styled_menu(parent=None, title=None) -> QMenu:
+    """A menu in the colours of the app, with round corners (Windows would
+    paint the corners of a plain menu square)."""
+    menu = QMenu(title, parent) if title is not None else QMenu(parent)
+    menu.setWindowFlag(Qt.FramelessWindowHint, True)
+    menu.setWindowFlag(Qt.NoDropShadowWindowHint, True)
+    menu.setAttribute(Qt.WA_TranslucentBackground, True)
+    menu.setStyleSheet(theme.menu_qss())
+    return menu
 
 
 def place_on_screen(rect: QRect, screens, primary: QRect) -> QPoint:
@@ -130,8 +141,8 @@ class EdgeResizer(QObject):
 
 
 class Panel(QFrame):
-    """A plain window of the app with its own header: title on the left, close
-    on the right. It takes the day or night colours from theme.py, so it never
+    """A small window of the app with its own teal header: title on the left,
+    close on the right. It takes its colours from theme.py, so it never
     depends on the colours of Windows."""
 
     closed = Signal()
@@ -146,8 +157,6 @@ class Panel(QFrame):
         self.setWindowIcon(icons.app_icon())
         self._on_top = on_top
         self.setWindowFlags(self._flags())
-        self._tokens = theme.DAY
-        self._icon_buttons = []  # (button, icon name)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(1, 1, 1, 1)  # the 1 px line around the window
@@ -155,9 +164,9 @@ class Panel(QFrame):
 
         self.header = DragHeader(self, parent=self)
         self.header.setObjectName("panelHeader")
-        self.header.setFixedHeight(46)
+        self.header.setFixedHeight(theme.BAR_HEIGHT - 4)
         row = QHBoxLayout(self.header)
-        row.setContentsMargins(8, 6, 8, 6)
+        row.setContentsMargins(12, 6, 8, 6)
         row.setSpacing(6)
         self.left_slot = QHBoxLayout()
         self.left_slot.setSpacing(6)
@@ -191,7 +200,7 @@ class Panel(QFrame):
         button.setToolTip(tooltip)
         button.setAccessibleName(tooltip)
         button.setCursor(Qt.ArrowCursor)
-        self._icon_buttons.append((button, name))
+        button.setIcon(icons.icon(name, theme.LOOK["on_teal"]))
         return button
 
     def label(self, text, name=None, wrap=True) -> QLabel:
@@ -209,15 +218,9 @@ class Panel(QFrame):
 
     def finish(self):
         """Call once, after every widget of the window is in place."""
+        self.setStyleSheet(theme.panel_qss())
         if self._resizable:
             self._resizer = EdgeResizer(self)
-
-    # ---------- look ----------
-    def apply_theme(self, tokens):
-        self._tokens = tokens
-        self.setStyleSheet(theme.panel_qss(tokens))
-        for button, name in self._icon_buttons:
-            button.setIcon(icons.icon(name, tokens["text"]))
 
     # ---------- staying on top ----------
     def _flags(self):
@@ -244,7 +247,7 @@ class Panel(QFrame):
     # ---------- showing ----------
     def show_front(self, near=None):
         """Shows the window and brings it to the front. The first time it is put
-        beside or over `near` (the Notes List), always fully on a screen."""
+        over `near` (the main window), always fully on a screen."""
         if not self.isVisible():
             if self._auto_size:
                 self.adjustSize()
@@ -253,8 +256,8 @@ class Panel(QFrame):
                 screen = QGuiApplication.screenAt(near.geometry().center())
                 if screen is not None:
                     area = screen.availableGeometry()
-                x = near.x() + 24
-                y = near.y() + 48
+                x = near.x() + max(24, (near.width() - self.width()) // 2)
+                y = near.y() + max(48, (near.height() - self.height()) // 3)
             else:
                 x = area.center().x() - self.width() // 2
                 y = area.center().y() - self.height() // 2

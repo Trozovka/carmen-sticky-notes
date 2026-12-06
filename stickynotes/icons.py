@@ -17,15 +17,28 @@ def _assets_dir() -> Path:
     return root / "assets"
 
 
+_app_icon = None
+
+
 def app_icon() -> QIcon:
-    """The Kantan Notes icon, the same for the windows and for the icon next to the clock."""
-    for name in ("app.ico", "app-icon-512.png"):
-        path = _assets_dir() / name
-        if path.is_file():
-            icon = QIcon(str(path))
-            if not icon.isNull():
-                return icon
-    return QIcon()
+    """The Kantan Notes icon, the same for the windows and for the icon next to the clock.
+    The file is read once."""
+    global _app_icon
+    if _app_icon is None:
+        _app_icon = QIcon()
+        for name in ("app.ico", "app-icon-512.png"):
+            path = _assets_dir() / name
+            if path.is_file():
+                icon = QIcon(str(path))
+                if not icon.isNull():
+                    _app_icon = icon
+                    break
+    return _app_icon
+
+
+def asset_url(name) -> str:
+    """The path of a packed picture, written the way a Qt style sheet wants it."""
+    return (_assets_dir() / name).as_posix()
 
 
 def _pen(color, width):
@@ -149,17 +162,29 @@ def _book(p, color):
     _line(p, 12, 6.5, 12, 19.5)
 
 
-def _day_night(p, color):
-    """A circle, half light and half dark."""
-    p.setPen(_pen(color, 1.6))
+def _search(p, color):
+    p.setPen(_pen(color, 2.0))
     p.setBrush(Qt.NoBrush)
-    p.drawEllipse(QPointF(12, 12), 8, 8)
-    half = QPainterPath()
-    half.moveTo(12, 4)
-    half.arcTo(QRectF(4, 4, 16, 16), 90, -180)
-    half.closeSubpath()
-    p.setBrush(QColor(color))
-    p.drawPath(half)
+    p.drawEllipse(QPointF(10.5, 10.5), 6, 6)
+    _line(p, 15, 15, 20, 20)
+
+
+def _sticky(p, color):
+    """A small window lifted out of a bigger one: open the note as a sticky note."""
+    p.setPen(_pen(color, 1.7))
+    p.setBrush(Qt.NoBrush)
+    p.drawPath(_polyline([(11, 5), (4.5, 5), (4.5, 19.5), (19, 19.5), (19, 13)]))
+    _line(p, 11.5, 12.5, 19.5, 4.5)
+    p.drawPath(_polyline([(14, 4.5), (19.5, 4.5), (19.5, 10)]))
+
+
+def _dock(p, color):
+    """The arrow the other way: bring a sticky note back into the main window."""
+    p.setPen(_pen(color, 1.7))
+    p.setBrush(Qt.NoBrush)
+    p.drawPath(_polyline([(11, 5), (4.5, 5), (4.5, 19.5), (19, 19.5), (19, 13)]))
+    _line(p, 11.5, 12.5, 19.5, 4.5)
+    p.drawPath(_polyline([(11.5, 7), (11.5, 12.5), (17, 12.5)]))
 
 
 def _download(p, color):
@@ -202,7 +227,9 @@ _DRAW = {
     "colours": _colours,
     "chevron": _chevron,
     "book": _book,
-    "day_night": _day_night,
+    "search": _search,
+    "sticky": _sticky,
+    "dock": _dock,
     "download": _download,
     "message": _message,
     "info": _info,
@@ -222,11 +249,19 @@ def pixmap(name, color, size=24) -> QPixmap:
     return pm
 
 
+_icons = {}
+
+
 def icon(name, color) -> QIcon:
-    """The named icon in one colour, with pictures for every common screen scale."""
-    result = QIcon()
-    for size in _PIXEL_SIZES:
-        result.addPixmap(pixmap(name, color, size))
+    """The named icon in one colour, with pictures for every common screen scale.
+    Each one is drawn once and kept."""
+    key = (name, color)
+    result = _icons.get(key)
+    if result is None:
+        result = QIcon()
+        for size in _PIXEL_SIZES:
+            result.addPixmap(pixmap(name, color, size))
+        _icons[key] = result
     return result
 
 

@@ -15,15 +15,21 @@ The name "Kantan Notes" and the icon are not covered by the licence. A changed
 version must use its own name and icon.
 """
 
+import os
 import sys
+import time
 
-from PySide6.QtWidgets import QApplication
+# For tools\startup_time.py only: with this set, the times of the steps of a start are written to that file.
+_TIMING_FILE = os.environ.get("KANTAN_NOTES_TIMING")
 
-from stickynotes import APP_NAME, __version__, icons
-from stickynotes.fonts import load_note_fonts
-from stickynotes.note_manager import NoteManager
-from stickynotes.single_instance import InstanceServer, tell_running_copy
-from stickynotes.storage import DATA_FILE
+
+def _mark(step):
+    if _TIMING_FILE:
+        try:
+            with open(_TIMING_FILE, "a", encoding="utf-8") as fh:
+                fh.write(f"{time.time():.4f} {step}\n")
+        except OSError:
+            pass
 
 
 def _own_taskbar_identity():
@@ -38,26 +44,83 @@ def _own_taskbar_identity():
         pass
 
 
+def _qt_plugins():
+    """In the installed program: tells Qt where its plugins are (the "windows"
+    platform plugin and the .ico reader), the folder PySide6\\plugins of the program."""
+    base = getattr(sys, "_MEIPASS", None)
+    if base:
+        os.environ["QT_PLUGIN_PATH"] = os.path.join(base, "PySide6", "plugins")
+
+
 def main():
+    # First of all, before anything of Qt is loaded: is a copy already running?
+    # Then it shows its window and this start is over in a moment.
+    _mark("python ready")
+    from stickynotes import knock
+    from stickynotes.storage import DATA_FILE
+
+    _mark("notes file known")
+    lock = knock.StartLock(DATA_FILE)
+    knock.let_running_copy_come_forward()
+    if knock.knock(DATA_FILE):
+        _mark("handed over to the running copy")
+        return 0
+    if not lock.first and knock.knock(DATA_FILE, wait_s=5.0):
+        _mark("handed over to the copy that was still starting")
+        return 0
+    _mark("no copy running")
+
     _own_taskbar_identity()
+    _qt_plugins()
+    from PySide6.QtCore import Qt, QTimer
+    from PySide6.QtGui import QFont
+    from PySide6.QtWidgets import QApplication
+
+    from stickynotes import APP_NAME, __version__, icons, theme
+    from stickynotes.fonts import load_note_fonts
+    from stickynotes.note_manager import NoteManager
+
+    _mark("Qt loaded")
     app = QApplication(sys.argv)
+    _mark("QApplication made")
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
+    app.setQuitOnLastWindowClosed(False)  # keep running next to the clock with no window open
+    app.setStyle("Fusion")  # the same on every Windows; the colours come from theme.py
+    hints = app.styleHints()
+    if hasattr(hints, "setColorScheme"):
+        hints.setColorScheme(Qt.ColorScheme.Light)  # one look only, also when Windows is set to dark
+    app.setFont(QFont(theme.FONT, theme.TEXT_PT))
     app.setWindowIcon(icons.app_icon())
     load_note_fonts()
-    app.setQuitOnLastWindowClosed(False)  # keep running in the tray with 0 notes open
+    _mark("fonts loaded")
 
-    # One copy only: a second start shows the running copy and leaves.
-    if tell_running_copy(DATA_FILE):
-        return 0
-    instance = InstanceServer(DATA_FILE, app)
+    if sys.platform != "win32":
+        from stickynotes.single_instance import tell_running_copy
 
-    manager = NoteManager(app)
-    manager.load_all()
-    instance.show_requested.connect(manager.show_from_second_start)
-    app.aboutToQuit.connect(instance.close)
+        if tell_running_copy(DATA_FILE):
+            return 0
 
-    sys.exit(app.exec())
+    manager = NoteManager(app, tray=False)
+    manager.load_all()  # the main window is on the screen after this line
+    _mark("main window shown")
+
+    def after_first_window():
+        """What the first window does not need: listening for a second start,
+        the icon next to the clock, the sticky notes of the last run."""
+        from stickynotes.single_instance import InstanceServer
+
+        instance = InstanceServer(DATA_FILE, app)
+        instance.show_requested.connect(manager.show_from_second_start)
+        app.aboutToQuit.connect(instance.close)
+        manager.build_tray()
+        manager.open_saved_stickies()
+        _mark("tray icon, listening, sticky notes")
+
+    QTimer.singleShot(0, after_first_window)
+    app.commitDataRequest.connect(lambda *_: manager.session_ending())  # Windows is shutting down or signing out
+    app.aboutToQuit.connect(manager.shutdown)
+    return app.exec()
 
 
 if __name__ == "__main__":

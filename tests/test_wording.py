@@ -5,9 +5,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 FILES = sorted(
-    [ROOT / "main.py", ROOT / "README.md", *ROOT.glob("*.ps1"), *(ROOT / "stickynotes").glob("*.py"),
-     *(ROOT / "tools").glob("*.py")]
+    [ROOT / "main.py", ROOT / "README.md", ROOT / "installer.iss", ROOT / "KantanNotes.spec", *ROOT.glob("*.ps1"),
+     *(ROOT / "stickynotes").glob("*.py"), *(ROOT / "tools").glob("*.py")]
 )
 # Lower case. Put together from parts so this file does not hold the words itself.
 FORBIDDEN = [
@@ -48,7 +49,16 @@ for line in (
     "Versions before 2.0.0 were under the MIT licence, and those copies stay under it.",
     "The name Kantan Notes and the icon are not covered by the licence.",
     "A changed version must use its own name and icon.",
-    "## For seafarers and office use",
+    "## For seafarers, students and office use",
+    "### Install it",
+    "### Keys",
+    "| Ctrl+N | New note |",
+    "| Ctrl+F | Search |",
+    "| Ctrl+Tab | Next note |",
+    "| Ctrl+W | Close the window |",
+    "KantanNotesSetup.exe",
+    "%LOCALAPPDATA%\\Kantan Notes\\notes_data.json",
+    "Keywords: ",
     "## Download",
     "## For developers",
     "## Licence",
@@ -60,8 +70,42 @@ licence = (ROOT / "LICENSE").read_text(encoding="utf-8")
 check("GNU GENERAL PUBLIC LICENSE" in licence and "Version 3, 29 June 2007" in licence and len(licence) > 30000,
       "LICENSE is the full GPLv3 text")
 check("MIT License" not in licence, "LICENSE is not the MIT text any more")
-check('--name "Kantan Notes"' in texts[ROOT / "build-exe.ps1"] and "assets\\app.ico;assets" in texts[ROOT / "build-exe.ps1"],
-      "the build makes Kantan Notes.exe and packs the icon")
+build = texts[ROOT / "build-exe.ps1"]
+spec = texts[ROOT / "KantanNotes.spec"]
+iss = texts[ROOT / "installer.iss"]
+check("KantanNotes.spec" in build and "installer.iss" in build and "--onefile" not in build,
+      "the build makes the program folder and the installer, not one big file")
+check('name="KantanNotes"' in spec and "COLLECT(" in spec and '"assets/app.ico"' in spec and '"assets/fonts"' in spec
+      and "chevron-dark.png" in spec and "chevron-light.png" in spec, "the folder build packs the icon, the fonts and the arrows")
+check(all(part in spec for part in ("QtWebEngine", "QtQml", "QtQuick", "Qt3D", "QtMultimedia", "/translations/",
+                                    "opengl32sw.dll")), "parts of Qt the app does not use are left out")
+for line in (
+    "AppName=Kantan Notes",
+    "AppVersion=2.1.0",
+    "AppPublisher=John Winsome Munar",
+    "AppPublisherURL=https://captainmunar.com",
+    "DefaultDirName={autopf}\\Kantan Notes",
+    "OutputBaseFilename=KantanNotesSetup",
+    "PrivilegesRequired=admin",
+    "DisableDirPage=no",
+    'Source: "LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"',
+    'Name: "{autodesktop}\\Kantan Notes"; Filename: "{app}\\KantanNotes.exe"',
+    "AppMutex=KantanNotes.Running",
+):
+    check(line in iss, f"installer.iss has: {line}")
+app_id = re.search(r"^AppId=\{\{([0-9A-F-]{36})\}$", iss, re.M)
+check(app_id is not None and app_id.group(1) == "B521AA0F-45BC-466C-924E-73EA27DF0772",
+      "the AppId of the installer is the one made for 2.1.0 and must never change")
+check("2F1E7E2A-6C6B-4B0A-9B2C-9C6E2E9F6B10" not in iss, "it is not the AppId of Kantan PDF")
+check("LOCALAPPDATA" in iss and "UninstallDelete" not in iss, "the installer and the uninstaller leave the notes alone")
+check('RUNNING_NAME = "KantanNotes.Running"' in texts[ROOT / "stickynotes" / "knock.py"],
+      "the running program holds the name the installer asks for")
+from stickynotes import __version__  # noqa: E402
+
+check(__version__ == "2.1.0", "the version is 2.1.0")
+check("Day / Night" not in source and "night" not in texts[ROOT / "stickynotes" / "theme.py"].lower()
+      and "day and night" not in readme.lower() and "Day / Night" not in readme, "nothing is left of the day and night look")
+check("Carmen" not in source + readme, "no other family name or logo is used")
 check("hello@captainmunar.com" in source and "https://captainmunar.com" in source, "the contact details are the public ones")
 
 print(f"wording: {checks} checks passed")

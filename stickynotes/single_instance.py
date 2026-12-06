@@ -1,18 +1,15 @@
 """One running copy only. A second start tells the first copy to show itself, then leaves.
 
+The running copy listens here. The fast knock of a second start is in knock.py;
+`tell_running_copy` below does the same with Qt and is used where there is no Windows pipe.
+
 Two copies would each keep their own notes in memory and write the whole file,
 so the last one to save would wipe the other's changes."""
-
-import hashlib
 
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 
-
-def _server_name(data_path) -> str:
-    # One name per notes file, so a test copy and the installed app do not block each other.
-    digest = hashlib.sha1(str(data_path).lower().encode("utf-8")).hexdigest()[:16]
-    return f"kantan-notes-{digest}"
+from .knock import server_name as _server_name
 
 
 def tell_running_copy(data_path, timeout_ms: int = 500) -> bool:

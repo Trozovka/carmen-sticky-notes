@@ -131,7 +131,12 @@ with tempfile.TemporaryDirectory() as d:
 check(storage.DATA_FILE.parent == Path(__file__).resolve().parent.parent,
       "run from source, the notes file is beside main.py and not in the user's Kantan Notes folder")
 settings = NoteStore(Path(tempfile.gettempdir()) / "kantan-no-such-file" / "notes_data.json").load()["settings"]
-check(settings["look"] == "system" and settings["list_on_top"] is True and settings["default_color"] == "yellow",
-      "new settings start as: Same as Windows, list pinned, yellow notes")
+check(settings == {"default_color": "yellow"}, "new settings start with yellow notes and nothing about a look")
+old_settings = Path(tempfile.mkdtemp()) / "notes_data.json"
+old_settings.write_text(json.dumps({"notes": [], "last_active_id": None,
+                                    "settings": {"look": "night", "list_on_top": False, "default_color": "blue"}}),
+                        encoding="utf-8")
+check(NoteStore(old_settings).load()["settings"] == {"look": "night", "list_on_top": False, "default_color": "blue"},
+      "settings saved by 2.0.0 are read as they are, nothing is dropped")
 
 print(f"storage safety: {checks} checks passed")

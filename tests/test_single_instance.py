@@ -49,8 +49,44 @@ app.exec()
 assert result.get("rc") == 0, f"second start did not reach the first copy: {result}"
 assert seen, "first copy was not told to show itself"
 
+# ----- 2.1.0: the fast knock of a second start, with nothing of Qt loaded -----
+from stickynotes import knock  # noqa: E402
+
+assert knock.server_name(fake) == knock.server_name(str(fake).upper()), "the name does not depend on letter case"
+fast = (
+    "import sys;sys.path.insert(0, r'%s');"
+    "from pathlib import Path;from stickynotes import knock;"
+    "ok = knock.knock(Path(r'%s'), wait_s=3.0);"
+    "sys.exit(4 if 'PySide6' in sys.modules else (0 if ok else 3))"
+) % (Path(__file__).resolve().parent.parent, fake)
+seen.clear()
+result.clear()
+child = subprocess.Popen([sys.executable, "-c", fast])
+QTimer.singleShot(50, poll)
+QTimer.singleShot(15000, app.quit)
+app.exec()
+if sys.platform == "win32":
+    assert result.get("rc") == 0, f"the fast knock did not reach the first copy (4 = it loaded Qt): {result}"
+    assert seen, "first copy was not told to show itself by the fast knock"
+    seen.clear()
+    result.clear()
+    child = subprocess.Popen([sys.executable, "-c", fast])
+    QTimer.singleShot(50, poll)
+    QTimer.singleShot(15000, app.quit)
+    app.exec()
+    assert result.get("rc") == 0 and seen, "a third start is taken as well"
+    assert knock.knock(Path(tempfile.gettempdir()) / "sticky-test-nobody" / "notes_data.json") is False, \
+        "no copy running: the fast knock finds nobody, at once"
+    first_lock = knock.StartLock(fake)
+    second_lock = knock.StartLock(fake)
+    assert first_lock.first is True and second_lock.first is False, "the start lock tells the first copy from a later one"
+    assert knock.StartLock(Path(tempfile.gettempdir()) / "sticky-test-other" / "notes_data.json").first is True, \
+        "another notes file has its own lock"
+
 server.close()
 other = Path(tempfile.gettempdir()) / "sticky-test-other" / "notes_data.json"
 assert tell_running_copy(other, 200) is False, "a different notes file is a different app copy"
 assert tell_running_copy(fake, 200) is False, "after the first copy closes, nothing answers"
-print("single instance: 5 checks passed")
+if sys.platform == "win32":
+    assert knock.knock(fake) is False, "after the first copy closes, the fast knock finds nobody"
+print("single instance: 14 checks passed")

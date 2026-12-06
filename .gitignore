@@ -5,6 +5,8 @@ venv/
 build/
 dist/
 *.spec
+!KantanNotes.spec
+installer_output/
 notes_data.json
 .env
 *.log

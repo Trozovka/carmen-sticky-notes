@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <!-- Kantan Notes: a note sheet with a terminal prompt. Tile #1E272C, teal #00695C, orange #E8590C. -->
+  <!-- Munar Notes: a note sheet with a terminal prompt. Tile #1E272C, teal #00695C, orange #E8590C. -->
   <rect width="512" height="512" rx="96" fill="#1E272C"/>
   <rect x="6" y="6" width="500" height="500" rx="90" fill="none" stroke="#37474F" stroke-width="4"/>
   <path d="M132 84 H380 A20 20 0 0 1 400 104 V352 L324 428 H132 A20 20 0 0 1 112 408 V104 A20 20 0 0 1 132 84 Z" fill="#ECEFF1"/>

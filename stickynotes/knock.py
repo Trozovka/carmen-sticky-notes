@@ -1,4 +1,4 @@
-"""The very first thing a start does: find out if Kantan Notes is already running.
+"""The very first thing a start does: find out if Munar Notes is already running.
 
 If it is, the running copy is told to show its window and this start leaves.
 Nothing of Qt is loaded for that, so a second start is over in a moment.
@@ -14,18 +14,17 @@ import sys
 import time
 
 
-RUNNING_NAME = "KantanNotes.Running"
+RUNNING_NAME = "MunarNotes.Running"
 
 
 def server_name(data_path) -> str:
     # One name per notes file, so a test copy and the installed app do not block each other.
-    # (The same name as in 2.0.0, so an old copy and a new one never run on the same file.)
     text = str(data_path).lower().encode("utf-8")
     try:
         from _sha1 import sha1  # inside Python itself; hashlib would load the big OpenSSL file first
     except ImportError:
         from hashlib import sha1
-    return f"kantan-notes-{sha1(text).hexdigest()[:16]}"
+    return f"munar-notes-{sha1(text).hexdigest()[:16]}"
 
 
 def knock(data_path, wait_s: float = 0.0) -> bool:

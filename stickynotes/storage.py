@@ -9,9 +9,10 @@ DEFAULT_SETTINGS = {
     "default_color": "yellow",
 }
 
-DATA_FOLDER = "Kantan Notes"
-# Names the app had before, newest first. Notes are brought over from the first one found.
-OLD_DATA_FOLDERS = ("Simple Sticky Notes", "Trozovka Notes")
+DATA_FOLDER = "Munar Notes"
+# Names the app had before, newest first. Notes and settings are brought over from the
+# first one found; notes that are only in another one are added (see _merge_older_folders).
+OLD_DATA_FOLDERS = ("Kantan Notes", "Simple Sticky Notes", "Trozovka Notes")
 DATA_NAME = "notes_data.json"
 
 
@@ -19,9 +20,9 @@ def migrate_once(root: Path) -> Path:
     """Returns the notes file under `root` (%LOCALAPPDATA%), and on the first start
     copies the notes of an older name of the app into it.
 
-    The app was "Trozovka Notes" up to 1.3.1 and "Simple Sticky Notes" up to 1.5.2.
-    The copy is made once only, when Kantan Notes has no notes file yet. The old
-    file is left where it was, as a backup."""
+    The app was "Trozovka Notes" up to 1.3.1, "Simple Sticky Notes" up to 1.5.2
+    and "Kantan Notes" in 2.0.0 and 2.1.0. The copy is made once only, when Munar
+    Notes has no notes file yet. The old files are left where they were, as a backup."""
     base = Path(root) / DATA_FOLDER
     base.mkdir(parents=True, exist_ok=True)
     new_file = base / DATA_NAME
@@ -55,7 +56,7 @@ def _changed_at(note: dict) -> float:
 
 
 def _merge_older_folders(root: Path, new_file: Path) -> None:
-    """A user may have used two older names of the app at different times, each
+    """A user may have used several older names of the app at different times, each
     with its own notes file. After the first copy, every note that is only in
     another old folder is added, and of a note that is in both the one changed
     last is kept. No note is lost. The old files are only read."""

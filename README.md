@@ -1,4 +1,4 @@
-# Kantan Notes
+# Munar Notes
 
 Notes for Windows, with a list, a search box and sticky notes. Free, offline, no account.
 
@@ -6,9 +6,9 @@ It was called Simple Sticky Notes before version 2.0.0.
 
 By John Winsome Munar, Master Mariner. [captainmunar.com](https://captainmunar.com)
 
-<img src="assets/app-icon-512.png" width="96" alt="Kantan Notes icon">
+<img src="assets/app-icon-512.png" width="96" alt="Munar Notes icon">
 
-![The main window: the list of notes on the left, the chosen note on the right](docs/kantan-notes.png)
+![The main window: the list of notes on the left, the chosen note on the right](docs/munar-notes.png)
 
 ## What it is
 
@@ -29,10 +29,10 @@ By John Winsome Munar, Master Mariner. [captainmunar.com](https://captainmunar.c
 
 ### Install it
 
-1. Download `KantanNotesSetup.exe` (see Download below).
+1. Download `MunarNotesSetup.exe` (see Download below).
 2. Double-click it. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. Windows shows this because the program is not signed.
 3. Setup asks for the folder. Keep the one it shows or choose another one, for example on drive D.
-4. Start Kantan Notes from the Desktop or from the Start menu.
+4. Start Munar Notes from the Desktop or from the Start menu.
 
 An update is installed the same way, over the old one. Your notes are kept.
 
@@ -75,13 +75,13 @@ Click the gear at the top right.
 - **Colour of new notes.** The paper colour a new note starts with.
 - **Check for updates.** Tells you if a newer version is ready. It needs internet. Without it the app says "Could not check. Try again when online."
 - **Suggest an improvement.** Write what you would like. The app opens your own mail program with the mail ready. The app itself sends nothing.
-- **About.** The version, the maker and the contact details.
+- **About.** The version, the maker, the contact details and the link to the source code.
 
 ### Where the notes are kept
 
 On your computer only, in this file:
 
-`%LOCALAPPDATA%\Kantan Notes\notes_data.json`
+`%LOCALAPPDATA%\Munar Notes\notes_data.json`
 
 Copy this file if you want a backup. The app also keeps the save before the last one beside it, as `notes_data.json.bak`.
 
@@ -89,15 +89,17 @@ The notes are not in the program folder. An update or an uninstall does not touc
 
 Only one copy of the app runs. If you start it again, the running copy shows its window.
 
-### If you used version 2.0.0 or Simple Sticky Notes
+### If you used an older version
 
-Version 2.0.0 was one file, `Kantan Notes.exe`, with no installer. Install 2.1.0 and start it. Your notes are there, in the list. Then delete the old `Kantan Notes.exe` and its shortcut, and use only the new program.
+Version 2.0.0 had the name Kantan Notes and was one file with no installer. Install Munar Notes and start it once. It copies your notes and settings by itself, one time. The old notes file stays where it was, as a backup. Then delete the old exe file and its shortcut, and use only Munar Notes.
 
-From Simple Sticky Notes: start Kantan Notes once. It copies your old notes by itself, one time. The old notes file stays where it was, in `%LOCALAPPDATA%\Simple Sticky Notes\`, as a backup. After that, use only Kantan Notes. You can delete the old `Simple Sticky Notes.exe` and its Desktop shortcut.
+From Simple Sticky Notes it is the same: start Munar Notes once and your old notes are in the list. The old notes file stays in `%LOCALAPPDATA%\Simple Sticky Notes\`, as a backup. You can delete the old `Simple Sticky Notes.exe` and its Desktop shortcut.
+
+If you used more than one of the old programs, the notes of all of them are brought together. No note is left behind and no note is there twice.
 
 ## Download
 
-Get `KantanNotesSetup.exe` from [GitHub Releases](https://github.com/Trozovka/kantan-notes/releases/latest).
+Get `MunarNotesSetup.exe` from [GitHub Releases](https://github.com/Trozovka/munar-notes/releases/latest).
 
 Questions and ideas: hello@captainmunar.com
 
@@ -108,15 +110,15 @@ Python 3.12 or newer and PySide6 (Qt). The app must run with a Windows Python, n
 ### Run
 
 ```
-git clone https://github.com/Trozovka/kantan-notes.git
-cd kantan-notes
+git clone https://github.com/Trozovka/munar-notes.git
+cd munar-notes
 pip install -r requirements.txt
 python main.py
 ```
 
 Run from source, the notes are kept in `notes_data.json` beside `main.py`, not in `%LOCALAPPDATA%`.
 
-`create-desktop-shortcut.ps1` puts a "Kantan Notes" shortcut on the Desktop that starts the app from this folder. `remove-desktop-shortcut.ps1` takes it away.
+`create-desktop-shortcut.ps1` puts a "Munar Notes" shortcut on the Desktop that starts the app from this folder. `remove-desktop-shortcut.ps1` takes it away.
 
 ### Test
 
@@ -136,7 +138,7 @@ python tests\test_wording.py
 To look at the windows without starting the app, draw them into pictures:
 
 ```
-python tools\make_previews.py C:\Users\Public\kantan-notes-preview
+python tools\make_previews.py C:\Users\Public\munar-notes-preview
 ```
 
 ### Build
@@ -147,15 +149,15 @@ python tools\make_previews.py C:\Users\Public\kantan-notes-preview
 
 It makes two things:
 
-- `dist\KantanNotes\KantanNotes.exe`, the program as a folder (PyInstaller, `KantanNotes.spec`).
-- `installer_output\KantanNotesSetup.exe`, the installer (Inno Setup 6, `installer.iss`). This is the file to share.
+- `dist\MunarNotes\MunarNotes.exe`, the program as a folder (PyInstaller, `MunarNotes.spec`).
+- `installer_output\MunarNotesSetup.exe`, the installer (Inno Setup 6, `installer.iss`). This is the file to share.
 
-Up to 2.0.0 the program was one big exe. Such a file unpacks itself on every start, and that took seconds. The folder build starts at once. `KantanNotes.spec` also leaves out the parts of Qt the app does not use.
+Up to 2.0.0 the program was one big exe. Such a file unpacks itself on every start, and that took seconds. The folder build starts at once. `MunarNotes.spec` also leaves out the parts of Qt the app does not use.
 
 To measure a start, from the process to the first window, with made-up notes in a temporary folder:
 
 ```
-python tools\startup_time.py dist\KantanNotes\KantanNotes.exe
+python tools\startup_time.py dist\MunarNotes\MunarNotes.exe
 ```
 
 The icon is drawn in `assets\app-icon.svg`. After a change, run `python tools\make_icon.py` (needs Pillow) to make the PNG and the `.ico` again. `python tools\make_chevrons.py` makes the two small arrows of the letter-size list.
@@ -188,6 +190,6 @@ You may read, build, change and share this code. If you pass on or publish a cha
 
 Versions before 2.0.0 were under the MIT licence, and those copies stay under it.
 
-The name Kantan Notes and the icon are not covered by the licence. A changed version must use its own name and icon.
+The name Munar Notes and the icon are not covered by the licence. A changed version must use its own name and icon.
 
 Keywords: notes app for Windows, sticky notes Windows, desktop notes, always on top notes, pinned notes, search notes, keyboard shortcuts, fast notes app, notes for students, notes for seafarers, open source notes app, offline notes, no account, Python PySide6.

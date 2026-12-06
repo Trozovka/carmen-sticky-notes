@@ -1,4 +1,4 @@
-# Puts a "Kantan Notes" shortcut on the Desktop. It starts the app from this folder with Python.
+# Puts a "Munar Notes" shortcut on the Desktop. It starts the app from this folder with Python.
 # The app does not start with Windows. You start it yourself with the shortcut.
 #
 # Run once in Windows PowerShell: .\create-desktop-shortcut.ps1
@@ -22,7 +22,7 @@ if (-not $pythonw) {
 }
 
 $desktopDir = [Environment]::GetFolderPath("Desktop")
-$shortcutPath = Join-Path $desktopDir "Kantan Notes.lnk"
+$shortcutPath = Join-Path $desktopDir "Munar Notes.lnk"
 
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut($shortcutPath)
@@ -30,8 +30,8 @@ $shortcut.TargetPath = $pythonw
 $shortcut.Arguments = "`"$mainScript`""
 $shortcut.WorkingDirectory = $repoRoot
 $shortcut.IconLocation = $iconFile
-$shortcut.Description = "Kantan Notes - notes that stay on your desktop"
+$shortcut.Description = "Munar Notes - notes that stay on your desktop"
 $shortcut.Save()
 
 Write-Host "Desktop shortcut created: $shortcutPath"
-Write-Host "Double-click it to start Kantan Notes."
+Write-Host "Double-click it to start Munar Notes."

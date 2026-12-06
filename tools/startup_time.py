@@ -114,12 +114,12 @@ def stop(proc):
 def main():
     exe = os.path.abspath(sys.argv[1])
     runs = int(sys.argv[2]) if len(sys.argv) > 2 else 6
-    root = tempfile.mkdtemp(prefix="kn-timing-")
-    os.makedirs(os.path.join(root, "Kantan Notes"))
-    with open(os.path.join(root, "Kantan Notes", "notes_data.json"), "w", encoding="utf-8") as fh:
+    root = tempfile.mkdtemp(prefix="mn-timing-")
+    os.makedirs(os.path.join(root, "Munar Notes"))
+    with open(os.path.join(root, "Munar Notes", "notes_data.json"), "w", encoding="utf-8") as fh:
         json.dump(made_up_notes(), fh)
     steps = os.path.join(root, "steps.txt")
-    env = dict(os.environ, LOCALAPPDATA=root, KANTAN_NOTES_TIMING=steps)
+    env = dict(os.environ, LOCALAPPDATA=root, MUNAR_NOTES_TIMING=steps)
     times = []
     for i in range(runs):
         if os.path.isfile(steps):

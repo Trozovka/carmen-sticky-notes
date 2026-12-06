@@ -1,4 +1,4 @@
-"""Kantan Notes: notes that stay on your desktop.
+"""Munar Notes: notes that stay on your desktop.
 
 Copyright (C) 2026 John Winsome Munar
 
@@ -11,7 +11,7 @@ ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
 FOR A PARTICULAR PURPOSE. See the GNU General Public License in the file
 LICENSE for more details.
 
-The name "Kantan Notes" and the icon are not covered by the licence. A changed
+The name "Munar Notes" and the icon are not covered by the licence. A changed
 version must use its own name and icon.
 """
 
@@ -20,7 +20,7 @@ import sys
 import time
 
 # For tools\startup_time.py only: with this set, the times of the steps of a start are written to that file.
-_TIMING_FILE = os.environ.get("KANTAN_NOTES_TIMING")
+_TIMING_FILE = os.environ.get("MUNAR_NOTES_TIMING")
 
 
 def _mark(step):
@@ -33,13 +33,13 @@ def _mark(step):
 
 
 def _own_taskbar_identity():
-    """Tells Windows this is Kantan Notes and not "Python", so it shows the app's own icon."""
+    """Tells Windows this is Munar Notes and not "Python", so it shows the app's own icon."""
     if sys.platform != "win32":
         return
     try:
         import ctypes
 
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("CaptainMunar.KantanNotes")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("CaptainMunar.MunarNotes")
     except Exception:
         pass
 

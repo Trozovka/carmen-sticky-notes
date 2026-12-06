@@ -21,7 +21,7 @@ _app_icon = None
 
 
 def app_icon() -> QIcon:
-    """The Kantan Notes icon, the same for the windows and for the icon next to the clock.
+    """The Munar Notes icon, the same for the windows and for the icon next to the clock.
     The file is read once."""
     global _app_icon
     if _app_icon is None:

@@ -12,7 +12,7 @@ from PySide6.QtCore import QObject, Signal
 from . import APP_NAME, __version__
 
 VERSIONS_URL = "https://raw.githubusercontent.com/Trozovka/app-versions/main/versions.json"
-VERSIONS_KEY = "kantan-notes"
+VERSIONS_KEY = "munar-notes"
 TIMEOUT_S = 8
 
 COULD_NOT_CHECK = "Could not check. Try again when online."

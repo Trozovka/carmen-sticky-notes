@@ -5,7 +5,7 @@
 $desktopDir = [Environment]::GetFolderPath("Desktop")
 $removed = $false
 
-foreach ($name in @("Kantan Notes.lnk", "Simple Sticky Notes.lnk")) {
+foreach ($name in @("Munar Notes.lnk", "Simple Sticky Notes.lnk")) {
     $shortcutPath = Join-Path $desktopDir $name
     if (Test-Path $shortcutPath) {
         Remove-Item $shortcutPath
@@ -15,5 +15,5 @@ foreach ($name in @("Kantan Notes.lnk", "Simple Sticky Notes.lnk")) {
 }
 
 if (-not $removed) {
-    Write-Host "No Kantan Notes shortcut was found on the Desktop."
+    Write-Host "No Munar Notes shortcut was found on the Desktop."
 }

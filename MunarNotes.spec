@@ -1,12 +1,40 @@
-# PyInstaller build of Kantan Notes as a folder (not one big file).
+# PyInstaller build of Munar Notes as a folder (not one big file).
 #
 # A one-file exe unpacks itself into a temporary folder on every start, which
 # took seconds. The folder build starts at once; installer.iss wraps the folder
-# into KantanNotesSetup.exe.
+# into MunarNotesSetup.exe.
 #
-#     python -m PyInstaller --noconfirm --clean KantanNotes.spec
+#     python -m PyInstaller --noconfirm --clean MunarNotes.spec
 #
-# Result: dist\KantanNotes\KantanNotes.exe (with the folder _internal beside it).
+# Result: dist\MunarNotes\MunarNotes.exe (with the folder _internal beside it).
+
+import re
+from pathlib import Path
+
+from PyInstaller.utils.win32.versioninfo import (
+    FixedFileInfo, StringFileInfo, StringStruct, StringTable, VarFileInfo, VarStruct, VSVersionInfo,
+)
+
+# The version is written in one place only, stickynotes\__init__.py.
+VERSION = re.search(r'__version__ = "([0-9.]+)"', Path("stickynotes/__init__.py").read_text(encoding="utf-8")).group(1)
+NUMBERS = tuple(int(part) for part in VERSION.split(".")) + (0,)
+# What Windows shows under Properties, Details of MunarNotes.exe.
+FILE_DETAILS = VSVersionInfo(
+    ffi=FixedFileInfo(filevers=NUMBERS, prodvers=NUMBERS),
+    kids=[
+        StringFileInfo([StringTable("040904B0", [
+            StringStruct("CompanyName", "John Winsome Munar"),
+            StringStruct("FileDescription", "Munar Notes"),
+            StringStruct("FileVersion", VERSION),
+            StringStruct("InternalName", "MunarNotes"),
+            StringStruct("LegalCopyright", "Copyright (C) 2026 John Winsome Munar. GPLv3."),
+            StringStruct("OriginalFilename", "MunarNotes.exe"),
+            StringStruct("ProductName", "Munar Notes"),
+            StringStruct("ProductVersion", VERSION),
+        ])]),
+        VarFileInfo([VarStruct("Translation", [1033, 1200])]),
+    ],
+)
 
 # Parts of Python the app never loads.
 EXCLUDED_MODULES = [
@@ -76,9 +104,10 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="KantanNotes",
+    name="MunarNotes",
     console=False,
     icon="assets/app.ico",
+    version=FILE_DETAILS,
     upx=False,
 )
-coll = COLLECT(exe, a.binaries, a.datas, upx=False, name="KantanNotes")
+coll = COLLECT(exe, a.binaries, a.datas, upx=False, name="MunarNotes")

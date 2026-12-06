@@ -25,6 +25,7 @@ from .chrome import Panel, main_screen
 
 WEBSITE_URL = "https://captainmunar.com"
 CONTACT_EMAIL = "hello@captainmunar.com"
+SOURCE_URL = "https://github.com/Trozovka/munar-notes"
 # Windows cannot hand a very long mailto link to the mail program, so the text is kept short.
 SUGGEST_MAX = 1200
 WHAT_IT_IS = "Notes that stay on your desktop. They are kept on this computer only."
@@ -318,9 +319,13 @@ class AboutPanel(Panel):
         self.body.addWidget(self.email_label)
         self.licence_label = self.label("Open source, GPLv3")
         self.body.addWidget(self.licence_label)
+        self.source_label = self.label("")
+        self.source_label.setOpenExternalLinks(True)
+        self.body.addWidget(self.source_label)
         link = f'style="color: {theme.LOOK["teal"]};"'
         self.website_label.setText(f'Website: <a {link} href="{WEBSITE_URL}">{WEBSITE_URL}</a>')
         self.email_label.setText(f'Email: <a {link} href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>')
+        self.source_label.setText(f'Source code: <a {link} href="{SOURCE_URL}">{SOURCE_URL.split("//")[1]}</a>')
         self.finish()
 
 

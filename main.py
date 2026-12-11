@@ -48,7 +48,9 @@ def _qt_plugins():
     """In the installed program: tells Qt where its plugins are (the "windows"
     platform plugin and the .ico reader), the folder PySide6\\plugins of the program."""
     base = getattr(sys, "_MEIPASS", None)
-    if base:
+    # Only where that folder is (the Windows program). The Linux program keeps
+    # the plugins in PySide6/Qt/plugins and PyInstaller's own start-up script finds them.
+    if base and os.path.isdir(os.path.join(base, "PySide6", "plugins")):
         os.environ["QT_PLUGIN_PATH"] = os.path.join(base, "PySide6", "plugins")
 
 

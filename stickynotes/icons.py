@@ -21,12 +21,12 @@ _app_icon = None
 
 
 def app_icon() -> QIcon:
-    """The Munar Notes icon, the same for the windows and for the icon next to the clock.
+    """The Carmen Sticky Notes icon, the same for the windows and for the icon next to the clock.
     The file is read once."""
     global _app_icon
     if _app_icon is None:
         _app_icon = QIcon()
-        for name in ("app.ico", "app-icon-512.png"):
+        for name in ("carmen.ico", "carmen-icon-512.png"):
             path = _assets_dir() / name
             if path.is_file():
                 icon = QIcon(str(path))
@@ -34,6 +34,30 @@ def app_icon() -> QIcon:
                     _app_icon = icon
                     break
     return _app_icon
+
+
+HEADER_HEIGHT = 30  # of the "carmen Sticky Notes" picture on the top bar, at 100 %
+
+
+def header_pixmap(ground: str, height: int, ratio: float = 1.0) -> QPixmap:
+    """The "carmen Sticky Notes" picture (the Carmen logo with the program name), `height`
+    pixels high on screen. ground is "teal" (white letters, for the top bar) or "light"
+    (teal letters, for white panels). The pictures were drawn from the logo's outlines
+    at the usual heights (tools/make_header.py); the next larger one is scaled down for
+    any other height. An empty picture when the files are missing."""
+    folder = _assets_dir() / "logo"
+    stem = f"carmen-sticky-notes-header-on-{ground}"
+    want = max(1, round(height * ratio))
+    sizes = sorted(int(f.stem.rsplit("-h", 1)[1]) for f in folder.glob(f"{stem}-h*.png"))
+    larger = [h for h in sizes if h >= want]
+    source = folder / (f"{stem}-h{larger[0]}.png" if larger else f"{stem}-1200w.png")
+    picture = QPixmap(str(source))
+    if picture.isNull():
+        return picture
+    if picture.height() != want:
+        picture = picture.scaledToHeight(want, Qt.SmoothTransformation)
+    picture.setDevicePixelRatio(ratio)
+    return picture
 
 
 def asset_url(name) -> str:

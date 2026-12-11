@@ -21,7 +21,7 @@ from PySide6.QtGui import QFont, QFontDatabase, QFontInfo  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QPushButton, QToolButton  # noqa: E402
 
-from stickynotes import APP_NAME, storage, theme  # noqa: E402
+from stickynotes import APP_NAME, icons, storage, theme  # noqa: E402
 from stickynotes.chrome import main_screen  # noqa: E402
 from stickynotes.fonts import load_note_fonts  # noqa: E402
 from stickynotes.main_window import COMPACT_BELOW, DEFAULT_SIZE, MIN_SIZE, MainWindow  # noqa: E402
@@ -54,7 +54,7 @@ load_note_fonts()
 
 folder = Path(tempfile.mkdtemp())
 tmp = folder / "notes_data.json"
-check("the test never uses the user's own notes file", tmp != storage.DATA_FILE and "Munar Notes" not in str(tmp))
+check("the test never uses the user's own notes file", tmp != storage.DATA_FILE and "Carmen Sticky Notes" not in str(tmp))
 
 # ----- notes as version 2.0.0 saved them -----
 now = time.time()
@@ -93,7 +93,7 @@ def ids():
 
 # ----- the window -----
 check("the main window is made and shown", isinstance(main, MainWindow) and main.isVisible())
-check("it is called Munar Notes", main.windowTitle() == "Munar Notes" == APP_NAME)
+check("it is called Carmen Sticky Notes", main.windowTitle() == "Carmen Sticky Notes" == APP_NAME)
 flags = main.windowFlags()
 check("it is a normal window of Windows: frame, taskbar button, not kept on top",
       not (flags & Qt.FramelessWindowHint) and not (flags & Qt.WindowStaysOnTopHint)
@@ -104,8 +104,10 @@ check("no sticky note opens by itself for notes of 2.0.0", manager.notes == {})
 # ----- the look -----
 bar_image = main.top_bar.grab().toImage()
 check("the top bar is teal #00695C", bar_image.pixelColor(4, 4).name().upper() == "#00695C" == theme.LOOK["teal"])
-check("the top bar shows the program name in white",
-      main.brand.text() == "Munar Notes" and main.brand.parent() is main.top_bar
+check("the top bar shows the Carmen logo with the program name in white",
+      not main.brand.pixmap().isNull() and main.brand.accessibleName() == "Carmen Sticky Notes"
+      and main.brand.parent() is main.top_bar and round(main.brand.pixmap().height() / main.brand.pixmap().devicePixelRatio())
+      == theme.px(icons.HEADER_HEIGHT)
       and theme.LOOK["on_teal"] == "#FFFFFF" and "QLabel#brand { color: #FFFFFF" in main.styleSheet())
 check("the gear is at the top right", main.settings_btn.parent() is main.top_bar
       and main.settings_btn.x() > main.brand.x() and main.settings_btn.toolTip() == "Settings"

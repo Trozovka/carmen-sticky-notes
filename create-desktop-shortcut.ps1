@@ -1,4 +1,4 @@
-# Puts a "Munar Notes" shortcut on the Desktop. It starts the app from this folder with Python.
+# Puts a "Carmen Sticky Notes" shortcut on the Desktop. It starts the app from this folder with Python.
 # The app does not start with Windows. You start it yourself with the shortcut.
 #
 # Run once in Windows PowerShell: .\create-desktop-shortcut.ps1
@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $mainScript = Join-Path $repoRoot "main.py"
-$iconFile = Join-Path $repoRoot "assets\app.ico"
+$iconFile = Join-Path $repoRoot "assets\carmen.ico"
 
 # pythonw.exe is Python without the black console window.
 $found = Get-Command pythonw.exe -ErrorAction SilentlyContinue
@@ -22,7 +22,7 @@ if (-not $pythonw) {
 }
 
 $desktopDir = [Environment]::GetFolderPath("Desktop")
-$shortcutPath = Join-Path $desktopDir "Munar Notes.lnk"
+$shortcutPath = Join-Path $desktopDir "Carmen Sticky Notes.lnk"
 
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut($shortcutPath)
@@ -30,8 +30,8 @@ $shortcut.TargetPath = $pythonw
 $shortcut.Arguments = "`"$mainScript`""
 $shortcut.WorkingDirectory = $repoRoot
 $shortcut.IconLocation = $iconFile
-$shortcut.Description = "Munar Notes - notes that stay on your desktop"
+$shortcut.Description = "Carmen Sticky Notes, notes that stay on your desktop"
 $shortcut.Save()
 
 Write-Host "Desktop shortcut created: $shortcutPath"
-Write-Host "Double-click it to start Munar Notes."
+Write-Host "Double-click it to start Carmen Sticky Notes."

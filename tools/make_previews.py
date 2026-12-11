@@ -100,7 +100,7 @@ shot(suggest, "suggest.png")
 for status, result in (
     ("could-not", {"status": "error", "latest": None, "url": None}),
     ("ready", {"status": "update_available", "latest": "9.9.9", "url": "https://example.invalid/"}),
-    ("newest", {"status": "up_to_date", "latest": "2.2.0", "url": "https://example.invalid/"}),
+    ("newest", {"status": "up_to_date", "latest": "2.3.0", "url": "https://example.invalid/"}),
 ):
     box = UpdatePanel(fetch=lambda: {}, opener=lambda url: True)  # no internet in pictures
     box._show_result(result)

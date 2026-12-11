@@ -20,12 +20,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from . import APP_NAME, __version__, theme
+from . import APP_NAME, __version__, icons, theme
 from .chrome import Panel, main_screen
 
 WEBSITE_URL = "https://captainmunar.com"
 CONTACT_EMAIL = "hello@captainmunar.com"
-SOURCE_URL = "https://github.com/Trozovka/munar-notes"
+SOURCE_URL = "https://github.com/Trozovka/carmen-sticky-notes"
 # Windows cannot hand a very long mailto link to the mail program, so the text is kept short.
 SUGGEST_MAX = 1200
 WHAT_IT_IS = "Notes that stay on your desktop. They are kept on this computer only."
@@ -303,6 +303,12 @@ class AboutPanel(Panel):
         self.setFixedWidth(theme.px(420))
         self.body.setSpacing(8)
         self.name_label = self.label(APP_NAME, "appName")
+        picture = icons.header_pixmap("light", theme.px(26), self.devicePixelRatioF())
+        if not picture.isNull():
+            self.name_label.setText("")
+            self.name_label.setWordWrap(False)  # with word wrap on, Qt gives a picture no height
+            self.name_label.setPixmap(picture)
+            self.name_label.setAccessibleName(APP_NAME)
         self.body.addWidget(self.name_label)
         self.version_label = self.label(f"Version {__version__}", "muted")
         self.body.addWidget(self.version_label)

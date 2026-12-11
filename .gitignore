@@ -5,7 +5,7 @@ venv/
 build/
 dist/
 *.spec
-!MunarNotes.spec
+!CarmenStickyNotes.spec
 installer_output/
 notes_data.json
 .env

@@ -1,12 +1,12 @@
-# PyInstaller build of Munar Notes as a folder (not one big file).
+# PyInstaller build of Carmen Sticky Notes as a folder (not one big file).
 #
 # A one-file exe unpacks itself into a temporary folder on every start, which
 # took seconds. The folder build starts at once; installer.iss wraps the folder
-# into MunarNotesSetup.exe.
+# into CarmenStickyNotesSetup.exe.
 #
-#     python -m PyInstaller --noconfirm --clean MunarNotes.spec
+#     python -m PyInstaller --noconfirm --clean CarmenStickyNotes.spec
 #
-# Result: dist\MunarNotes\MunarNotes.exe (with the folder _internal beside it).
+# Result: dist\CarmenStickyNotes\CarmenStickyNotes.exe (with the folder _internal beside it).
 
 import re
 from pathlib import Path
@@ -18,18 +18,18 @@ from PyInstaller.utils.win32.versioninfo import (
 # The version is written in one place only, stickynotes\__init__.py.
 VERSION = re.search(r'__version__ = "([0-9.]+)"', Path("stickynotes/__init__.py").read_text(encoding="utf-8")).group(1)
 NUMBERS = tuple(int(part) for part in VERSION.split(".")) + (0,)
-# What Windows shows under Properties, Details of MunarNotes.exe.
+# What Windows shows under Properties, Details of CarmenStickyNotes.exe.
 FILE_DETAILS = VSVersionInfo(
     ffi=FixedFileInfo(filevers=NUMBERS, prodvers=NUMBERS),
     kids=[
         StringFileInfo([StringTable("040904B0", [
             StringStruct("CompanyName", "John Winsome Munar"),
-            StringStruct("FileDescription", "Munar Notes"),
+            StringStruct("FileDescription", "Carmen Sticky Notes"),
             StringStruct("FileVersion", VERSION),
-            StringStruct("InternalName", "MunarNotes"),
+            StringStruct("InternalName", "CarmenStickyNotes"),
             StringStruct("LegalCopyright", "Copyright (C) 2026 John Winsome Munar. GPLv3."),
-            StringStruct("OriginalFilename", "MunarNotes.exe"),
-            StringStruct("ProductName", "Munar Notes"),
+            StringStruct("OriginalFilename", "CarmenStickyNotes.exe"),
+            StringStruct("ProductName", "Carmen Sticky Notes"),
             StringStruct("ProductVersion", VERSION),
         ])]),
         VarFileInfo([VarStruct("Translation", [1033, 1200])]),
@@ -80,8 +80,10 @@ a = Analysis(
     binaries=[],
     datas=[
         ("assets/fonts", "assets/fonts"),
-        ("assets/app.ico", "assets"),
-        ("assets/app-icon-512.png", "assets"),
+        ("assets/carmen.ico", "assets"),
+        ("assets/carmen-icon-512.png", "assets"),
+        ("assets/logo/carmen-sticky-notes-header-on-teal-*.png", "assets/logo"),
+        ("assets/logo/carmen-sticky-notes-header-on-light-*.png", "assets/logo"),
         ("assets/chevron-dark.png", "assets"),
         ("assets/chevron-light.png", "assets"),
     ],
@@ -104,10 +106,10 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="MunarNotes",
+    name="CarmenStickyNotes",
     console=False,
-    icon="assets/app.ico",
+    icon="assets/carmen.ico",
     version=FILE_DETAILS,
     upx=False,
 )
-coll = COLLECT(exe, a.binaries, a.datas, upx=False, name="MunarNotes")
+coll = COLLECT(exe, a.binaries, a.datas, upx=False, name="CarmenStickyNotes")

@@ -35,7 +35,7 @@ BASE_BAR_HEIGHT = 52
 SCALE = 1.0
 TEXT_PT = BASE_TEXT_PT
 BAR_HEIGHT = BASE_BAR_HEIGHT
-TEXT_SIZE_SWITCH = "MUNAR_NOTES_TEXT_SIZE"  # for the author: a percent that is used in place of the Windows setting
+TEXT_SIZE_SWITCH = "CARMEN_STICKY_NOTES_TEXT_SIZE"  # for the author: a percent that is used in place of the Windows setting
 
 
 def scale_from(percent) -> float:

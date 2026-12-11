@@ -1,14 +1,14 @@
-# Munar Notes
+# Carmen Sticky Notes
 
-Notes for Windows, with a list, a search box and sticky notes. Free, offline, no account.
+Sticky notes and a notes list for Windows, with search. Free, open source, offline, no account.
 
-It was called Simple Sticky Notes before version 2.0.0.
+Formerly Munar Notes (and Simple Sticky Notes before version 2.0.0).
 
-By John Winsome Munar, Master Mariner. [captainmunar.com](https://captainmunar.com)
+Part of the Carmen tools for land and office work. By John Winsome Munar, Master Mariner. [captainmunar.com](https://captainmunar.com)
 
-<img src="assets/app-icon-512.png" width="96" alt="Munar Notes icon">
+<img src="assets/carmen-icon-512.png" width="96" alt="Carmen Sticky Notes icon">
 
-![The main window: the list of notes on the left, the chosen note on the right](docs/munar-notes.png)
+![The main window: the list of notes on the left, the chosen note on the right](docs/carmen-sticky-notes.png)
 
 ## What it is
 
@@ -29,12 +29,14 @@ By John Winsome Munar, Master Mariner. [captainmunar.com](https://captainmunar.c
 
 ### Install it
 
-1. Download `MunarNotesSetup.exe` (see Download below).
+1. Download `CarmenStickyNotesSetup.exe` (see Download below).
 2. Double-click it. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. Windows shows this because the program is not signed.
 3. Setup asks for the folder. Keep the one it shows or choose another one, for example on drive D.
-4. Start Munar Notes from the Desktop or from the Start menu.
+4. Start Carmen Sticky Notes from the Desktop or from the Start menu.
 
 An update is installed the same way, over the old one. Your notes are kept.
+
+The app does not start with Windows. It starts when you start it.
 
 ### How to use
 
@@ -81,7 +83,7 @@ Click the gear at the top right.
 
 On your computer only, in this file:
 
-`%LOCALAPPDATA%\Munar Notes\notes_data.json`
+`%LOCALAPPDATA%\Carmen Sticky Notes\notes_data.json`
 
 Copy this file if you want a backup. The app also keeps the save before the last one beside it, as `notes_data.json.bak`.
 
@@ -91,15 +93,17 @@ Only one copy of the app runs. If you start it again, the running copy shows its
 
 ### If you used an older version
 
-Version 2.0.0 had the name Kantan Notes and was one file with no installer. Install Munar Notes and start it once. It copies your notes and settings by itself, one time. The old notes file stays where it was, as a backup. Then delete the old exe file and its shortcut, and use only Munar Notes.
+**From Munar Notes.** In Munar Notes, click the gear, then **Check for updates**, then **Open the download page**, and download `CarmenStickyNotesSetup.exe`. Or get it from Download below. Run it over Munar Notes. Setup asks you to quit Munar Notes first if it is running. Windows keeps one entry for the program, now named Carmen Sticky Notes. If Munar Notes was in a folder named `Munar Notes`, Setup offers the folder beside it, for example `D:\Carmen Sticky Notes`, and removes the old program files. The old Munar Notes shortcuts are removed too.
 
-From Simple Sticky Notes it is the same: start Munar Notes once and your old notes are in the list. The old notes file stays in `%LOCALAPPDATA%\Simple Sticky Notes\`, as a backup. You can delete the old `Simple Sticky Notes.exe` and its Desktop shortcut.
+On its first start Carmen Sticky Notes copies your notes and settings from `%LOCALAPPDATA%\Munar Notes\` and checks the copy. The old folder is not changed. It stays as a backup until you delete it yourself.
+
+**From older versions.** Version 2.0.0 was one file with no installer, and Simple Sticky Notes too. Install Carmen Sticky Notes and start it once. It copies your notes and settings by itself, one time. The old notes file stays where it was, as a backup. Then delete the old exe file and its shortcut.
 
 If you used more than one of the old programs, the notes of all of them are brought together. No note is left behind and no note is there twice.
 
 ## Download
 
-Get `MunarNotesSetup.exe` from [GitHub Releases](https://github.com/Trozovka/munar-notes/releases/latest).
+Get `CarmenStickyNotesSetup.exe` from [GitHub Releases](https://github.com/Trozovka/carmen-sticky-notes/releases/latest).
 
 Questions and ideas: hello@captainmunar.com
 
@@ -110,15 +114,15 @@ Python 3.12 or newer and PySide6 (Qt). The app must run with a Windows Python, n
 ### Run
 
 ```
-git clone https://github.com/Trozovka/munar-notes.git
-cd munar-notes
+git clone https://github.com/Trozovka/carmen-sticky-notes.git
+cd carmen-sticky-notes
 pip install -r requirements.txt
 python main.py
 ```
 
 Run from source, the notes are kept in `notes_data.json` beside `main.py`, not in `%LOCALAPPDATA%`.
 
-`create-desktop-shortcut.ps1` puts a "Munar Notes" shortcut on the Desktop that starts the app from this folder. `remove-desktop-shortcut.ps1` takes it away.
+`create-desktop-shortcut.ps1` puts a "Carmen Sticky Notes" shortcut on the Desktop that starts the app from this folder. `remove-desktop-shortcut.ps1` takes it away.
 
 ### Test
 
@@ -138,7 +142,7 @@ python tests\test_wording.py
 To look at the windows without starting the app, draw them into pictures:
 
 ```
-python tools\make_previews.py C:\Users\Public\munar-notes-preview
+python tools\make_previews.py C:\Users\Public\carmen-sticky-notes-preview
 ```
 
 ### Build
@@ -149,18 +153,18 @@ python tools\make_previews.py C:\Users\Public\munar-notes-preview
 
 It makes two things:
 
-- `dist\MunarNotes\MunarNotes.exe`, the program as a folder (PyInstaller, `MunarNotes.spec`).
-- `installer_output\MunarNotesSetup.exe`, the installer (Inno Setup 6, `installer.iss`). This is the file to share.
+- `dist\CarmenStickyNotes\CarmenStickyNotes.exe`, the program as a folder (PyInstaller, `CarmenStickyNotes.spec`).
+- `installer_output\CarmenStickyNotesSetup.exe`, the installer (Inno Setup 6, `installer.iss`). This is the file to share.
 
-Up to 2.0.0 the program was one big exe. Such a file unpacks itself on every start, and that took seconds. The folder build starts at once. `MunarNotes.spec` also leaves out the parts of Qt the app does not use.
+Up to 2.0.0 the program was one big exe. Such a file unpacks itself on every start, and that took seconds. The folder build starts at once. `CarmenStickyNotes.spec` also leaves out the parts of Qt the app does not use.
 
 To measure a start, from the process to the first window, with made-up notes in a temporary folder:
 
 ```
-python tools\startup_time.py dist\MunarNotes\MunarNotes.exe
+python tools\startup_time.py dist\CarmenStickyNotes\CarmenStickyNotes.exe
 ```
 
-The icon is drawn in `assets\app-icon.svg`. After a change, run `python tools\make_icon.py` (needs Pillow) to make the PNG and the `.ico` again. `python tools\make_chevrons.py` makes the two small arrows of the letter-size list.
+The icon is the Carmen icon, `assets\carmen.ico` and `assets\carmen-icon-512.png`, used as it was given. The "carmen Sticky Notes" pictures of the top bar and of About are in `assets\logo`. They are made by `python tools\make_header.py "path\to\Nunito[wght].ttf"` from the Carmen logo and the Nunito font (needs fonttools, uharfbuzz, cairosvg and Pillow; not needed to run the app). The same tool makes the small installer pictures in `assets\installer`. `python tools\make_chevrons.py` makes the two small arrows of the letter-size list.
 
 ### Where things are
 
@@ -175,12 +179,12 @@ The icon is drawn in `assets\app-icon.svg`. After a change, run `python tools\ma
 | `stickynotes/panels.py` | How to use, updates, suggestion, About, the floating Undo bar |
 | `stickynotes/chrome.py` | The header of the small windows, resize from the edges, keeping a window on a connected screen |
 | `stickynotes/theme.py` | The colours and the style sheets. The sister apps use the same values |
-| `stickynotes/icons.py` | The small icons, drawn in code |
-| `stickynotes/storage.py` | The notes file: safe saving, backup, the one-time copy from the old names |
+| `stickynotes/icons.py` | The small icons, drawn in code, the app icon and the "carmen Sticky Notes" picture |
+| `stickynotes/storage.py` | The notes file: safe saving, backup, the one-time checked copy from the old names |
 | `stickynotes/knock.py`, `stickynotes/single_instance.py` | One copy only |
 | `stickynotes/update_check.py` | Check for updates |
 
-The note font is JetBrains Mono, packed with the app under the SIL Open Font License (`assets/fonts/OFL.txt`).
+The note font is JetBrains Mono, packed with the app under the SIL Open Font License (`assets/fonts/OFL.txt`). The letters of the Carmen logo are Nunito, SIL Open Font License (`assets/logo/NUNITO-OFL.txt`); they are kept as drawn shapes in the pictures, so the font file itself is not shipped.
 
 ## Licence
 
@@ -190,6 +194,6 @@ You may read, build, change and share this code. If you pass on or publish a cha
 
 Versions before 2.0.0 were under the MIT licence, and those copies stay under it.
 
-The name Munar Notes and the icon are not covered by the licence. A changed version must use its own name and icon.
+The name Carmen Sticky Notes, the Carmen logo and the icon are not covered by the licence. A changed version must use its own name and icon.
 
-Keywords: notes app for Windows, sticky notes Windows, desktop notes, always on top notes, pinned notes, search notes, keyboard shortcuts, fast notes app, notes for students, notes for seafarers, open source notes app, offline notes, no account, Python PySide6.
+Keywords: Carmen Sticky Notes, Munar Notes, sticky notes app for Windows, sticky notes Windows 10 and 11, notes app for Windows, desktop notes, always on top notes, pinned notes, search notes, keyboard shortcuts, fast notes app, notes for students, notes for seafarers, open source notes app, offline notes, free notes app, no account, Python PySide6.

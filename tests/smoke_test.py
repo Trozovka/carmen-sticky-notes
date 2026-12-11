@@ -161,7 +161,7 @@ check("the time for Undo is 8 seconds", manager._undo_timer.interval() == 8000)
 plain = manager._add_note(data={"color": "yellow", "x": 60, "y": 60, "width": 300, "height": 240,
                                 "html": "<p>Bunker survey Tuesday</p>", "updated_at": 1000.0})
 app.processEvents()
-check("the note window is called Munar Notes", plain.windowTitle() == "Munar Notes" == APP_NAME)
+check("the note window is called Carmen Sticky Notes", plain.windowTitle() == "Carmen Sticky Notes" == APP_NAME)
 check("the note has no title text in its header", plain.header.findChildren(QLabel) == [])
 check("Ctrl+B and Ctrl+I are told on the buttons", "Ctrl+B" in plain.bold_btn.toolTip() and "Ctrl+I" in plain.italic_btn.toolTip())
 texts = [b.text() for b in plain.findChildren(QToolButton)]
@@ -289,7 +289,7 @@ check("the small windows have a teal header with white letters",
 # Suggest an improvement: only a ready mail, nothing is sent by the app
 url = suggestion_mail_url("Add a search box", "master@example.com")
 check("the suggestion is a ready mail to hello@captainmunar.com",
-      url.startswith("mailto:hello@captainmunar.com?subject=Munar%20Notes%20suggestion")
+      url.startswith("mailto:hello@captainmunar.com?subject=Carmen%20Sticky%20Notes%20suggestion")
       and "Add%20a%20search%20box" in url and "Reply%20to%3A%20master%40example.com" in url)
 check("without an email no reply line is added", "Reply" not in suggestion_mail_url("Add a search box"))
 opened = []
@@ -307,8 +307,8 @@ check("Send by email opens the mail program once, with the text",
 form.close()
 
 # Check for updates: no internet in the test, the answers are made up
-newer = {"munar-notes": {"version": "9.0.0", "url": "https://example.invalid/latest"}}
-same = {"munar-notes": {"version": __version__, "url": "https://example.invalid/latest"}}
+newer = {"carmen-sticky-notes": {"version": "9.0.0", "url": "https://example.invalid/latest"}}
+same = {"carmen-sticky-notes": {"version": __version__, "url": "https://example.invalid/latest"}}
 check("a newer version in the list is reported", update_check.check_for_update(lambda: newer)["status"] == "update_available")
 check("the same version is 'newest'", update_check.check_for_update(lambda: same)["status"] == "up_to_date")
 check("a list without this app is 'could not check'",
@@ -321,8 +321,8 @@ def no_internet():
 
 check("no internet is 'could not check', in plain words",
       update_check.result_text(update_check.check_for_update(no_internet)) == "Could not check. Try again when online.")
-check("the list is asked for the key munar-notes with a time limit",
-      update_check.VERSIONS_KEY == "munar-notes" and 0 < update_check.TIMEOUT_S <= 10
+check("the list is asked for the key carmen-sticky-notes with a time limit",
+      update_check.VERSIONS_KEY == "carmen-sticky-notes" and 0 < update_check.TIMEOUT_S <= 10
       and update_check.VERSIONS_URL.endswith("/Trozovka/app-versions/main/versions.json"))
 
 import time  # noqa: E402
@@ -367,17 +367,17 @@ sizes = sorted(s.width() for s in icons.app_icon().availableSizes())
 check("the app icon has every size from 16 to 256", sizes == [16, 24, 32, 48, 64, 128, 256])
 check("the icon next to the clock is the app icon", manager.tray.icon().cacheKey() == icons.app_icon().cacheKey()
       or sorted(s.width() for s in manager.tray.icon().availableSizes()) == sizes)
-check("the icon next to the clock says Munar Notes", manager.tray.toolTip() == "Munar Notes")
-check("the menu of the icon has New sticky note, Open Munar Notes and Quit",
-      [a.text() for a in manager._tray_menu.actions() if a.text()] == ["New sticky note", "Open Munar Notes", "Quit"])
+check("the icon next to the clock says Carmen Sticky Notes", manager.tray.toolTip() == "Carmen Sticky Notes")
+check("the menu of the icon has New sticky note, Open Carmen Sticky Notes and Quit",
+      [a.text() for a in manager._tray_menu.actions() if a.text()] == ["New sticky note", "Open Carmen Sticky Notes", "Quit"])
 
 # About: plain, like the other apps
 about = AboutPanel()
 lines = [w.text() for w in about.findChildren(QLabel)]
 check("About shows the version", f"Version {__version__}" in lines)
 check("About has the agreed lines and nothing else", lines == [
-    "About Munar Notes",
-    "Munar Notes",
+    "About Carmen Sticky Notes",
+    "",
     f"Version {__version__}",
     "Notes that stay on your desktop. They are kept on this computer only.",
     "Made by John Winsome Munar, Master Mariner",
@@ -386,13 +386,16 @@ check("About has the agreed lines and nothing else", lines == [
     "Open source, GPLv3",
     about.source_label.text(),
 ])
+check("About shows the Carmen logo with the program name",
+      not about.name_label.pixmap().isNull() and about.name_label.accessibleName() == "Carmen Sticky Notes"
+      and not about.name_label.wordWrap() and about.name_label.sizeHint().height() >= theme.px(26))
 check("About has the link to the source code under its new name",
-      'href="https://github.com/Trozovka/munar-notes"' in about.source_label.text()
+      'href="https://github.com/Trozovka/carmen-sticky-notes"' in about.source_label.text()
       and about.source_label.text().startswith("Source code: ") and about.source_label.openExternalLinks())
 check("the website and the email can be clicked",
       'href="https://captainmunar.com"' in about.website_label.text() and about.website_label.openExternalLinks()
       and 'href="mailto:hello@captainmunar.com"' in about.email_label.text() and about.email_label.openExternalLinks())
-check("the version is 2.2.0", __version__ == "2.2.0")
+check("the version is 2.3.0", __version__ == "2.3.0")
 manager._save_timer.stop()
 manager.tray.hide()
 print(f"\nAll {passed} checks passed. Version {__version__}.")

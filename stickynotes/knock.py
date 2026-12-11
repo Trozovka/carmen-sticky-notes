@@ -1,4 +1,4 @@
-"""The very first thing a start does: find out if Munar Notes is already running.
+"""The very first thing a start does: find out if Carmen Sticky Notes is already running.
 
 If it is, the running copy is told to show its window and this start leaves.
 Nothing of Qt is loaded for that, so a second start is over in a moment.
@@ -14,7 +14,7 @@ import sys
 import time
 
 
-RUNNING_NAME = "MunarNotes.Running"
+RUNNING_NAME = "CarmenStickyNotes.Running"
 
 
 def server_name(data_path) -> str:
@@ -24,7 +24,7 @@ def server_name(data_path) -> str:
         from _sha1 import sha1  # inside Python itself; hashlib would load the big OpenSSL file first
     except ImportError:
         from hashlib import sha1
-    return f"munar-notes-{sha1(text).hexdigest()[:16]}"
+    return f"carmen-sticky-notes-{sha1(text).hexdigest()[:16]}"
 
 
 def knock(data_path, wait_s: float = 0.0) -> bool:

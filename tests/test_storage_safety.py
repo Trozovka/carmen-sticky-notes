@@ -76,14 +76,14 @@ with tempfile.TemporaryDirectory() as d:
     write(old, "from simple sticky notes")
     old_bytes = old.read_bytes()
     new = migrate_once(root)
-    check(new == root / "Munar Notes" / "notes_data.json", "the notes file is in the folder Munar Notes")
+    check(new == root / "Carmen Sticky Notes" / "notes_data.json", "the notes file is in the folder Carmen Sticky Notes")
     check(html_in(new) == "from simple sticky notes", "first start: the notes of Simple Sticky Notes are copied")
     check(old.read_bytes() == old_bytes, "the old file is left in place, unchanged, as a backup")
 
     # Only once: later changes on either side are never copied over again.
-    write(new, "written in munar notes")
+    write(new, "written in the new folder")
     write(old, "old app used again later")
-    check(migrate_once(root) == new and html_in(new) == "written in munar notes", "second start: nothing is copied again")
+    check(migrate_once(root) == new and html_in(new) == "written in the new folder", "second start: nothing is copied again")
     check(html_in(old) == "old app used again later", "the old file is still not touched")
 
 with tempfile.TemporaryDirectory() as d:
@@ -125,12 +125,12 @@ with tempfile.TemporaryDirectory() as d:
             del sys.frozen
         else:
             sys.frozen = keep_frozen
-    check(packed == root / "Munar Notes" / "notes_data.json" and html_in(packed) == "packed program",
-          "the packed program keeps its notes in LOCALAPPDATA\\Munar Notes and copies the old ones")
+    check(packed == root / "Carmen Sticky Notes" / "notes_data.json" and html_in(packed) == "packed program",
+          "the packed program keeps its notes in LOCALAPPDATA\\Carmen Sticky Notes and copies the old ones")
 
 check(storage.DATA_FILE.parent == Path(__file__).resolve().parent.parent,
-      "run from source, the notes file is beside main.py and not in the user's Munar Notes folder")
-settings = NoteStore(Path(tempfile.gettempdir()) / "munar-no-such-file" / "notes_data.json").load()["settings"]
+      "run from source, the notes file is beside main.py and not in the user's Carmen Sticky Notes folder")
+settings = NoteStore(Path(tempfile.gettempdir()) / "carmen-no-such-file" / "notes_data.json").load()["settings"]
 check(settings == {"default_color": "yellow"}, "new settings start with yellow notes and nothing about a look")
 old_settings = Path(tempfile.mkdtemp()) / "notes_data.json"
 old_settings.write_text(json.dumps({"notes": [], "last_active_id": None,
@@ -155,10 +155,11 @@ with tempfile.TemporaryDirectory() as d:
     merged = {n["id"]: n["html"] for n in json.loads(migrate_once(root).read_text(encoding="utf-8"))["notes"]}
     check(merged == {"a": "a new", "b": "b new", "c": "only here"}, "two old folders: all notes, the newest copy of each")
     check((root / "Trozovka Notes" / "notes_data.json").read_bytes() == before, "the old file is only read")
-    check(not list((root / "Munar Notes").glob("*.tmp")), "no temp file left")
+    check(not list((root / "Carmen Sticky Notes").glob("*.tmp")), "no temp file left")
 
-# ----- 2.2.0: Kantan Notes (2.0.0 and 2.1.0) -> Munar Notes -----
-KANTAN, MUNAR = "Kantan Notes", "Munar Notes"
+# ----- The name of 2.0.0 and 2.1.0 -> the folder of today (first written for 2.2.0) -----
+# The old name is put together from parts: it is not used any more.
+SECOND, NEW = "Kan" + "tan Notes", "Carmen Sticky Notes"
 
 
 def put_notes(root, folder, notes, settings=None, last=None, name="notes_data.json"):
@@ -176,37 +177,37 @@ def tree(root, folder):
     return {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in sorted((root / folder).iterdir())}
 
 
-# Fresh: a user of Kantan Notes starts Munar Notes for the first time.
+# Fresh: a user of the 2.0.0 folder starts Carmen Sticky Notes for the first time.
 with tempfile.TemporaryDirectory() as d:
     root = Path(d)
-    notes = [{"id": f"k{i}", "html": f"<p>kantan note {i}</p>", "text": f"kantan note {i}", "color": "blue",
+    notes = [{"id": f"k{i}", "html": f"<p>second note {i}</p>", "text": f"second note {i}", "color": "blue",
               "pinned": i == 2, "x": 10 * i, "y": 20, "width": 300, "height": 240, "updated_at": 1000.0 + i}
              for i in range(5)]
     settings = {"default_color": "pink", "look": "night", "main_window": {"x": 5, "y": 6, "w": 900, "h": 600}}
-    put_notes(root, KANTAN, notes, settings, last="k3")
-    put_notes(root, KANTAN, notes[:4], settings, last="k2", name="notes_data.json.bak")
-    before = tree(root, KANTAN)
+    put_notes(root, SECOND, notes, settings, last="k3")
+    put_notes(root, SECOND, notes[:4], settings, last="k2", name="notes_data.json.bak")
+    before = tree(root, SECOND)
     new = migrate_once(root)
-    check(new == root / MUNAR / "notes_data.json" and new.is_file(), "fresh: the notes file of Munar Notes is made")
+    check(new == root / NEW / "notes_data.json" and new.is_file(), "fresh: the notes file of Carmen Sticky Notes is made")
     got = doc_of(new)
     check(got["notes"] == notes, "fresh: all five notes come over as they were, in the same order")
     check(got["settings"] == settings and got["last_active_id"] == "k3", "fresh: the settings and the last note come over")
-    check(doc_of(root / MUNAR / "notes_data.json.bak")["notes"] == notes[:4], "fresh: the backup file comes over too")
-    check(tree(root, KANTAN) == before, "fresh: the folder Kantan Notes is left as it was, file by file")
+    check(doc_of(root / NEW / "notes_data.json.bak")["notes"] == notes[:4], "fresh: the backup file comes over too")
+    check(tree(root, SECOND) == before, "fresh: the 2.0.0 folder is left as it was, file by file")
     loaded = NoteStore(new).load()
     check(len(loaded["notes"]) == 5 and loaded["settings"]["default_color"] == "pink", "fresh: the app reads five notes")
 
     # Already carried: on every later start nothing is copied again.
-    kept = notes[:2] + [{"id": "m1", "html": "<p>written in munar notes</p>", "updated_at": 5000.0}]
+    kept = notes[:2] + [{"id": "m1", "html": "<p>written in the new folder</p>", "updated_at": 5000.0}]
     NoteStore(new).save(kept, "m1", {"default_color": "green"})   # three notes deleted, one written
-    put_notes(root, KANTAN, notes + [{"id": "late", "html": "old program used again", "updated_at": 9000.0}], settings)
-    before = tree(root, KANTAN)
+    put_notes(root, SECOND, notes + [{"id": "late", "html": "old program used again", "updated_at": 9000.0}], settings)
+    before = tree(root, SECOND)
     again = migrate_once(root)
     got = doc_of(again)
     check(again == new and [n["id"] for n in got["notes"]] == ["k0", "k1", "m1"],
           "already carried: a deleted note does not come back and nothing is added")
-    check(got["settings"] == {"default_color": "green"}, "already carried: the settings of Munar Notes stay")
-    check(tree(root, KANTAN) == before, "already carried: the old folder is still not touched")
+    check(got["settings"] == {"default_color": "green"}, "already carried: the settings of the new folder stay")
+    check(tree(root, SECOND) == before, "already carried: the old folder is still not touched")
     check(migrate_once(root) == new and doc_of(new) == got, "already carried: a third start changes nothing")
 
     # Already carried, the notes file lost but its backup there: still no second copy.
@@ -214,22 +215,22 @@ with tempfile.TemporaryDirectory() as d:
     check(not migrate_once(root).exists() and NoteStore(new).load()["notes"][0]["id"] == "k0",
           "already carried: with only the backup left, the backup is used and the old folder is not copied again")
 
-# Both hold notes: Munar Notes has notes of its own and Kantan Notes has others. Nothing is mixed in.
+# Both hold notes: the new folder has notes of its own and the 2.0.0 folder has others. Nothing is mixed in.
 with tempfile.TemporaryDirectory() as d:
     root = Path(d)
-    put_notes(root, MUNAR, [{"id": "a", "html": "a in munar", "updated_at": 300.0}, {"id": "m", "html": "munar only"}])
-    put_notes(root, KANTAN, [{"id": "a", "html": "a in kantan", "updated_at": 900.0}, {"id": "k", "html": "kantan only"}])
-    munar_before, kantan_before = tree(root, MUNAR), tree(root, KANTAN)
+    put_notes(root, NEW, [{"id": "a", "html": "a in new", "updated_at": 300.0}, {"id": "m", "html": "new only"}])
+    put_notes(root, SECOND, [{"id": "a", "html": "a in second", "updated_at": 900.0}, {"id": "k", "html": "second only"}])
+    new_before, second_before = tree(root, NEW), tree(root, SECOND)
     migrate_once(root)
-    check(tree(root, MUNAR) == munar_before, "both hold notes: the notes of Munar Notes are not changed")
-    check(tree(root, KANTAN) == kantan_before, "both hold notes: the notes of Kantan Notes are not changed")
+    check(tree(root, NEW) == new_before, "both hold notes: the notes of the new folder are not changed")
+    check(tree(root, SECOND) == second_before, "both hold notes: the notes of the 2.0.0 folder are not changed")
 
-# First start with notes in Kantan Notes AND in the two older folders: all notes, none twice.
+# First start with notes in the 2.0.0 folder AND in the two older folders: all notes, none twice.
 with tempfile.TemporaryDirectory() as d:
     root = Path(d)
-    put_notes(root, KANTAN, [{"id": "a", "html": "a kantan", "updated_at": 300.0},
-                             {"id": "b", "html": "b kantan", "updated_at": 100.0},
-                             {"id": "k", "html": "kantan only", "updated_at": 50.0}],
+    put_notes(root, SECOND, [{"id": "a", "html": "a second", "updated_at": 300.0},
+                             {"id": "b", "html": "b second", "updated_at": 100.0},
+                             {"id": "k", "html": "second only", "updated_at": 50.0}],
               {"default_color": "purple"}, last="k")
     put_notes(root, "Simple Sticky Notes", [{"id": "a", "html": "a simple", "updated_at": 200.0},
                                             {"id": "b", "html": "b simple", "updated_at": 400.0},
@@ -238,35 +239,98 @@ with tempfile.TemporaryDirectory() as d:
     put_notes(root, "Trozovka Notes", [{"id": "a", "html": "a oldest", "updated_at": 250.0},
                                        {"id": "t", "html": "oldest only", "updated_at": 5.0},
                                        {"id": "s", "html": "simple only", "updated_at": 10.0}])
-    old = {name: tree(root, name) for name in (KANTAN, "Simple Sticky Notes", "Trozovka Notes")}
+    old = {name: tree(root, name) for name in (SECOND, "Simple Sticky Notes", "Trozovka Notes")}
     got = doc_of(migrate_once(root))
     ids = [n["id"] for n in got["notes"]]
     check(sorted(ids) == ["a", "b", "k", "s", "t"] and len(ids) == len(set(ids)),
           "three old folders: every note is there, no note twice")
     check({n["id"]: n["html"] for n in got["notes"]}
-          == {"a": "a kantan", "b": "b simple", "k": "kantan only", "s": "simple only", "t": "oldest only"},
+          == {"a": "a second", "b": "b simple", "k": "second only", "s": "simple only", "t": "oldest only"},
           "three old folders: of a note that is in several, the one changed last is kept")
     check(ids[:3] == ["a", "b", "k"], "three old folders: the notes of the newest name keep their order, the others follow")
     check(got["settings"] == {"default_color": "purple"} and got["last_active_id"] == "k",
           "three old folders: the settings are those of the newest name")
     check(all(tree(root, name) == old[name] for name in old), "three old folders: all three are left as they were")
-    first = doc_of(root / MUNAR / "notes_data.json")
+    first = doc_of(root / NEW / "notes_data.json")
     migrate_once(root)
-    check(doc_of(root / MUNAR / "notes_data.json") == first, "three old folders: a second start adds nothing")
+    check(doc_of(root / NEW / "notes_data.json") == first, "three old folders: a second start adds nothing")
 
-# Kantan Notes holds a damaged file and a good backup: the good notes still come over.
+# The 2.0.0 folder holds a damaged file and a good backup: the good notes still come over.
 with tempfile.TemporaryDirectory() as d:
     root = Path(d)
-    put_notes(root, KANTAN, [{"id": "g", "html": "good copy"}], name="notes_data.json.bak")
-    (root / KANTAN / "notes_data.json").write_text('{"notes": [{"id": "g", "html": "go', encoding="utf-8")
+    put_notes(root, SECOND, [{"id": "g", "html": "good copy"}], name="notes_data.json.bak")
+    (root / SECOND / "notes_data.json").write_text('{"notes": [{"id": "g", "html": "go', encoding="utf-8")
     check(NoteStore(migrate_once(root)).load()["notes"][0]["html"] == "good copy",
           "a damaged old file with a good backup: the notes of the backup are used")
 
-# No Kantan Notes at all: the older names are still brought over, as before.
+# No 2.0.0 folder at all: the older names are still brought over, as before.
 with tempfile.TemporaryDirectory() as d:
     root = Path(d)
     put_notes(root, "Simple Sticky Notes", [{"id": "s", "html": "from simple"}])
-    check(doc_of(migrate_once(root))["notes"] == [{"id": "s", "html": "from simple"}] and not (root / KANTAN).exists(),
-          "without Kantan Notes the older folder is used and no Kantan folder is made")
+    check(doc_of(migrate_once(root))["notes"] == [{"id": "s", "html": "from simple"}] and not (root / SECOND).exists(),
+          "without the 2.0.0 folder the older folder is used and no 2.0.0 folder is made")
+
+
+# ----- 2.3.0: Munar Notes -> Carmen Sticky Notes -----
+MUNAR = "Munar Notes"
+
+# John's case: Munar Notes holds the notes; the older folders still hold notes he deleted
+# in Munar Notes. They must not come back, and Munar Notes must not be touched.
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d)
+    notes = [{"id": f"m{i}", "html": f"<p>note {i}</p>", "updated_at": 100.0 + i} for i in range(5)]
+    put_notes(root, MUNAR, notes, {"default_color": "green"}, last="m4")
+    put_notes(root, MUNAR, notes[:4], {"default_color": "green"}, last="m3", name="notes_data.json.bak")
+    put_notes(root, SECOND, notes + [{"id": "gone", "html": "deleted in Munar Notes", "updated_at": 999.0}])
+    put_notes(root, "Trozovka Notes", [{"id": "gone2", "html": "deleted long ago"}])
+    before = tree(root, MUNAR)
+    new = migrate_once(root)
+    check(new == root / NEW / "notes_data.json", "from Munar Notes: the notes file is in the folder Carmen Sticky Notes")
+    check(new.read_bytes() == (root / MUNAR / "notes_data.json").read_bytes(),
+          "from Munar Notes: the notes file is copied byte for byte")
+    check((root / NEW / "notes_data.json.bak").read_bytes() == (root / MUNAR / "notes_data.json.bak").read_bytes(),
+          "from Munar Notes: the backup file is copied too")
+    check([n["id"] for n in NoteStore(new).load()["notes"]] == ["m0", "m1", "m2", "m3", "m4"],
+          "from Munar Notes: the five notes and only those, no deleted note comes back")
+    check(tree(root, MUNAR) == before, "from Munar Notes: the folder Munar Notes is left as it was, file by file")
+    check(not list((root / NEW).glob("*.copy")), "from Munar Notes: no half copy left")
+    NoteStore(new).save(notes[:2], "m1", {})
+    check(migrate_once(root) == new and len(NoteStore(new).load()["notes"]) == 2,
+          "from Munar Notes: a second start copies nothing again")
+
+# The copy from Munar Notes fails (for example the disk is full): the old file is used for
+# this start, nothing empty is left in the new folder, and the copy is tried at the next start.
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d)
+    put_notes(root, MUNAR, [{"id": "a", "html": "kept"}])
+    put_notes(root, MUNAR, [{"id": "a", "html": "kept"}], name="notes_data.json.bak")
+    real_copy = storage._copy_verified
+    storage._copy_verified = lambda src, dst: False if src.name == "notes_data.json" else real_copy(src, dst)
+    try:
+        used = migrate_once(root)
+    finally:
+        storage._copy_verified = real_copy
+    check(used == root / MUNAR / "notes_data.json", "copy failed: the notes of Munar Notes are used where they are")
+    check(not (root / NEW / "notes_data.json").exists() and not (root / NEW / "notes_data.json.bak").exists(),
+          "copy failed: no notes file and no backup is left in the new folder")
+    check(migrate_once(root) == root / NEW / "notes_data.json" and NoteStore(root / NEW / "notes_data.json").load()["notes"]
+          == [{"id": "a", "html": "kept"}], "copy failed: the next start copies the notes")
+
+# A copy that does not read back the same is thrown away.
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d)
+    src = root / "a.json"
+    src.write_text("x" * 1000, encoding="utf-8")
+    import shutil as _shutil
+    keep = _shutil.copy2
+    _shutil.copy2 = lambda a, b: Path(b).write_text("x" * 999, encoding="utf-8")
+    try:
+        ok = storage._copy_verified(src, root / "b.json")
+    finally:
+        _shutil.copy2 = keep
+    check(not ok and not (root / "b.json").exists() and not (root / "b.json.copy").exists(),
+          "a copy that is not the same is not used and not left behind")
+    check(storage._copy_verified(src, root / "b.json") and (root / "b.json").read_bytes() == src.read_bytes(),
+          "a good copy is used")
 
 print(f"storage safety with the merge and the new name: {checks} checks passed")

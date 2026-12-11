@@ -588,8 +588,12 @@ class MainWindow(QWidget):
         bar = QHBoxLayout(self.top_bar)
         bar.setContentsMargins(20, 0, 8, 0)
         bar.setSpacing(12)
-        self.brand = QLabel(APP_NAME, self.top_bar)
+        self.brand = QLabel(self.top_bar)
         self.brand.setObjectName("brand")
+        self.brand.setPixmap(icons.header_pixmap("teal", theme.px(icons.HEADER_HEIGHT), self.devicePixelRatioF()))
+        self.brand.setAccessibleName(APP_NAME)
+        if self.brand.pixmap().isNull():
+            self.brand.setText(APP_NAME)  # the picture files are missing: the name in words
         bar.addWidget(self.brand)
         bar.addStretch(1)
         self.settings_btn = QToolButton(self.top_bar)

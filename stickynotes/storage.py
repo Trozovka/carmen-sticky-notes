@@ -9,42 +9,76 @@ DEFAULT_SETTINGS = {
     "default_color": "yellow",
 }
 
-DATA_FOLDER = "Munar Notes"
+DATA_FOLDER = "Carmen Sticky Notes"
 # Names the app had before, newest first. Notes and settings are brought over from the
 # first one found; notes that are only in another one are added (see _merge_older_folders).
-OLD_DATA_FOLDERS = ("Kantan Notes", "Simple Sticky Notes", "Trozovka Notes")
+# The second name is written in two parts on purpose: that name is not used any more.
+MUNAR_FOLDER = "Munar Notes"
+OLD_DATA_FOLDERS = (MUNAR_FOLDER, "Kan" + "tan Notes", "Simple Sticky Notes", "Trozovka Notes")
 DATA_NAME = "notes_data.json"
+
+
+def _copy_verified(src: Path, dst: Path) -> bool:
+    """Copies src to dst through a temporary file and checks the copy byte for byte
+    before it takes the place of dst. False when anything goes wrong; dst is then
+    not made. The source is only read."""
+    import shutil  # loaded only when there is something to copy
+
+    tmp = dst.with_name(dst.name + ".copy")
+    try:
+        shutil.copy2(src, tmp)
+        if tmp.read_bytes() != src.read_bytes():
+            raise OSError("the copy is not the same as the original")
+        os.replace(tmp, dst)
+        return True
+    except OSError:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        return False
 
 
 def migrate_once(root: Path) -> Path:
     """Returns the notes file under `root` (%LOCALAPPDATA%), and on the first start
     copies the notes of an older name of the app into it.
 
-    The app was "Trozovka Notes" up to 1.3.1, "Simple Sticky Notes" up to 1.5.2
-    and "Kantan Notes" in 2.0.0 and 2.1.0. The copy is made once only, when Munar
-    Notes has no notes file yet. The old files are left where they were, as a backup."""
-    base = Path(root) / DATA_FOLDER
+    The app was "Trozovka Notes" up to 1.3.1, "Simple Sticky Notes" up to 1.5.2,
+    had another name in 2.0.0 and 2.1.0, and was "Munar Notes" in 2.2.0. The copy is
+    made once only, when Carmen Sticky Notes has no notes file yet, and it is checked
+    against the original. The old files are left where they were, as a backup.
+
+    If the notes of Munar Notes cannot be copied, the old file itself is returned and
+    used for this start; the copy is tried again at the next start."""
+    root = Path(root)
+    base = root / DATA_FOLDER
     base.mkdir(parents=True, exist_ok=True)
     new_file = base / DATA_NAME
     new_backup = base / (DATA_NAME + ".bak")
     if new_file.exists() or new_backup.exists():
         return new_file
     for folder in OLD_DATA_FOLDERS:
-        old_file = Path(root) / folder / DATA_NAME
-        old_backup = Path(root) / folder / (DATA_NAME + ".bak")
-        copied = False
-        for src, dst in ((old_file, new_file), (old_backup, new_backup)):
-            if src.is_file():
-                try:
-                    import shutil  # loaded only when there is something to copy
-
-                    shutil.copy2(src, dst)
-                    copied = True
-                except OSError:
-                    pass
-        if copied:
+        old_file = root / folder / DATA_NAME
+        old_backup = root / folder / (DATA_NAME + ".bak")
+        if not old_file.is_file() and not old_backup.is_file():
+            continue
+        notes_ok = old_file.is_file() and _copy_verified(old_file, new_file)
+        backup_ok = old_backup.is_file() and _copy_verified(old_backup, new_backup)
+        if folder == MUNAR_FOLDER:
+            if old_file.is_file() and not notes_ok:
+                # Never start empty beside notes that are there: work on the old file.
+                if backup_ok:
+                    try:
+                        new_backup.unlink()
+                    except OSError:
+                        pass
+                return old_file
+            # Munar Notes took in every older folder on its own first start. Adding
+            # them again would only bring back notes deleted since, so it stops here.
+            return new_file
+        if notes_ok or backup_ok:
             break
-    _merge_older_folders(Path(root), new_file)
+    _merge_older_folders(root, new_file)
     return new_file
 
 

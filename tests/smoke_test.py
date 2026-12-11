@@ -306,13 +306,21 @@ check("Send by email opens the mail program once, with the text",
       len(opened) == 1 and "Add%20a%20search%20box" in opened[0] and "mail program was opened" in form.status.text())
 form.close()
 
-# Check for updates: no internet in the test, the answers are made up
+# Check for updates: no internet in the test, the answers are made up.
+# The checks describe the Windows program, also when they run on Linux.
+update_check.LINUX = False
 newer = {"carmen-sticky-notes": {"version": "9.0.0", "url": "https://example.invalid/latest"}}
 same = {"carmen-sticky-notes": {"version": __version__, "url": "https://example.invalid/latest"}}
-check("a newer version in the list is reported", update_check.check_for_update(lambda: newer)["status"] == "update_available")
-check("the same version is 'newest'", update_check.check_for_update(lambda: same)["status"] == "up_to_date")
+check("a newer version in the list is reported",
+      update_check.check_for_update(lambda: newer, linux=False)["status"] == "update_available")
+check("the same version is 'newest'", update_check.check_for_update(lambda: same, linux=False)["status"] == "up_to_date")
 check("a list without this app is 'could not check'",
-      update_check.check_for_update(lambda: {"simple-pdf-editor": {}})["status"] == "error")
+      update_check.check_for_update(lambda: {"simple-pdf-editor": {}}, linux=False)["status"] == "error")
+check("Linux: the Windows entry alone is never offered",
+      update_check.check_for_update(lambda: newer, linux=True)["status"] == "up_to_date")
+newer_linux = dict(newer, **{"carmen-sticky-notes-linux": {"version": "9.0.0", "url": "https://example.invalid/linux"}})
+check("Linux: its own entry is read",
+      update_check.check_for_update(lambda: newer_linux, linux=True)["url"] == "https://example.invalid/linux")
 
 
 def no_internet():

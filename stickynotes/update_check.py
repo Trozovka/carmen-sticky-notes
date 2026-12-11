@@ -4,6 +4,7 @@ It is asked for only when the user clicks "Check for updates", never on a timer.
 The reading is done on a side thread with a time limit, so the window never waits."""
 
 import json
+import sys
 import threading
 import urllib.request
 
@@ -13,6 +14,11 @@ from . import APP_NAME, __version__
 
 VERSIONS_URL = "https://raw.githubusercontent.com/Trozovka/app-versions/main/versions.json"
 VERSIONS_KEY = "carmen-sticky-notes"
+# The Linux program asks only for its own entry, so it never points to the
+# Windows installer. While the file has no Linux entry there is no newer
+# Linux version to tell about.
+LINUX = sys.platform.startswith("linux")
+LINUX_VERSIONS_KEY = VERSIONS_KEY + "-linux"
 TIMEOUT_S = 8
 
 COULD_NOT_CHECK = "Could not check. Try again when online."
@@ -31,11 +37,16 @@ def _fetch(timeout=TIMEOUT_S):
         return json.loads(response.read(200_000).decode("utf-8"))
 
 
-def check_for_update(fetch=_fetch, current=__version__) -> dict:
+def check_for_update(fetch=_fetch, current=__version__, linux=None) -> dict:
     """Returns {"status": "up_to_date" | "update_available" | "error", "latest": str | None, "url": str | None}.
-    No internet, a missing entry for this app or an odd answer all give "error"."""
+    No internet, a missing entry for this app or an odd answer all give "error"
+    (the Linux program without a Linux entry: "up_to_date")."""
+    linux = LINUX if linux is None else linux
     try:
-        entry = fetch()[VERSIONS_KEY]
+        versions = fetch()
+        if linux and LINUX_VERSIONS_KEY not in versions:
+            return {"status": "up_to_date", "latest": str(current), "url": None}
+        entry = versions[LINUX_VERSIONS_KEY if linux else VERSIONS_KEY]
         latest_text = str(entry["version"])
         url = str(entry["url"])
         latest = _parse_version(latest_text)

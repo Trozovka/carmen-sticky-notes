@@ -128,6 +128,22 @@ with tempfile.TemporaryDirectory() as d:
     check(packed == root / "Carmen Sticky Notes" / "notes_data.json" and html_in(packed) == "packed program",
           "the packed program keeps its notes in LOCALAPPDATA\\Carmen Sticky Notes and copies the old ones")
 
+# Linux: no LOCALAPPDATA; the notes go to $XDG_DATA_HOME (normally ~/.local/share).
+if sys.platform != "win32":
+    with tempfile.TemporaryDirectory() as d:
+        keep = {k: os.environ.get(k) for k in ("LOCALAPPDATA", "XDG_DATA_HOME")}
+        os.environ.pop("LOCALAPPDATA", None)
+        os.environ["XDG_DATA_HOME"] = d
+        try:
+            linux_root = storage._user_data_root()
+        finally:
+            for k, v in keep.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+        check(linux_root == Path(d), "Linux: the notes folder is under XDG_DATA_HOME")
+
 check(storage.DATA_FILE.parent == Path(__file__).resolve().parent.parent,
       "run from source, the notes file is beside main.py and not in the user's Carmen Sticky Notes folder")
 settings = NoteStore(Path(tempfile.gettempdir()) / "carmen-no-such-file" / "notes_data.json").load()["settings"]

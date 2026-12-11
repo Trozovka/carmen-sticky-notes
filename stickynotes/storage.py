@@ -134,11 +134,20 @@ def _merge_older_folders(root: Path, new_file: Path) -> None:
             pass
 
 
+def _user_data_root() -> Path:
+    """%LOCALAPPDATA% on Windows. On Linux the user's data folder
+    ($XDG_DATA_HOME, normally ~/.local/share)."""
+    local = os.environ.get("LOCALAPPDATA")
+    if local or sys.platform == "win32":
+        return Path(local or Path.home())
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+
+
 def _default_data_path() -> Path:
     if getattr(sys, "frozen", False):
         # The installed program: the notes are kept in the user's own folder,
         # never in the program folder (an update or an uninstall leaves them alone).
-        return migrate_once(Path(os.environ.get("LOCALAPPDATA", Path.home())))
+        return migrate_once(_user_data_root())
     return Path(__file__).resolve().parent.parent / DATA_NAME
 
 

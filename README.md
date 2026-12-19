@@ -6,30 +6,19 @@ Formerly Munar Notes (and Simple Sticky Notes before version 2.0.0).
 
 Part of the Carmen tools for land and office work. By John Winsome Munar, Master Mariner. [captainmunar.com](https://captainmunar.com)
 
+Keywords: Carmen Sticky Notes, Munar Notes, sticky notes app for Windows, sticky notes Windows 10 and 11, notes app for Windows, desktop notes, always on top notes, pinned notes, search notes, keyboard shortcuts, fast notes app, notes for students, notes for seafarers, open source notes app, offline notes, free notes app, no account, Python PySide6.
+
 <img src="assets/carmen-icon-512.png" width="96" alt="Carmen Sticky Notes icon">
 
 ![The main window: the list of notes on the left, the chosen note on the right](docs/carmen-sticky-notes.png)
 
-## What it is
-
-- One window with all your notes. The list is on the left, the note you chose is on the right.
-- Search as you type, in titles and in text. The found words are marked in the open note.
-- Pinned notes stay at the top of the list. The other notes follow, the one changed last first.
-- Any note can be a sticky note: a small window of its own that can stay above every other program.
-- Bold, italic, and letter sizes from 10 to 72.
-- Seven paper colours: yellow, green, pink, purple, blue, grey, charcoal.
-- It follows the Windows "Text size" setting (Settings, Accessibility): bigger text in Windows gives bigger text and buttons in the app.
-- It saves by itself. Text, place, size and colour are back the next time you start it.
-- Undo for a deleted note.
-- Keys for everything you do often.
-- It opens fast. A second start shows the running copy at once.
-- Your notes stay on your computer. The app goes online only when you click "Check for updates".
-
 ## For seafarers, students and office use
+
+Questions and ideas: hello@captainmunar.com
 
 ### Install it
 
-1. Download `CarmenStickyNotesSetup.exe` (see Download below).
+1. Download `CarmenStickyNotesSetup.exe` from [GitHub Releases](https://github.com/Trozovka/carmen-sticky-notes/releases/latest).
 2. Double-click it. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. Windows shows this because the program is not signed.
 3. Setup asks for the folder. Keep the one it shows or choose another one, for example on drive D.
 4. Start Carmen Sticky Notes from the Desktop or from the Start menu.
@@ -79,6 +68,16 @@ Click the gear at the top right.
 - **Suggest an improvement.** Write what you would like. The app opens your own mail program with the mail ready. The app itself sends nothing.
 - **About.** The version, the maker, the contact details and the link to the source code.
 
+### What it does
+
+- In the list the other notes follow the pinned ones, the one changed last first.
+- Bold, italic, and letter sizes from 10 to 72.
+- Seven paper colours: yellow, green, pink, purple, blue, grey, charcoal.
+- It follows the Windows "Text size" setting (Settings, Accessibility): bigger text in Windows gives bigger text and buttons in the app.
+- Text, place, size and colour of each note are back the next time you start it.
+- It opens fast. Only one copy of the app runs: if you start it again, the running copy shows its window.
+- The app goes online only when you click "Check for updates".
+
 ### Where the notes are kept
 
 On your computer only, in this file:
@@ -89,23 +88,15 @@ Copy this file if you want a backup. The app also keeps the save before the last
 
 The notes are not in the program folder. An update or an uninstall does not touch them.
 
-Only one copy of the app runs. If you start it again, the running copy shows its window.
-
 ### If you used an older version
 
-**From Munar Notes.** In Munar Notes, click the gear, then **Check for updates**, then **Open the download page**, and download `CarmenStickyNotesSetup.exe`. Or get it from Download below. Run it over Munar Notes. Setup asks you to quit Munar Notes first if it is running. Windows keeps one entry for the program, now named Carmen Sticky Notes. If Munar Notes was in a folder named `Munar Notes`, Setup offers the folder beside it, for example `D:\Carmen Sticky Notes`, and removes the old program files. The old Munar Notes shortcuts are removed too.
+**From Munar Notes.** In Munar Notes, click the gear, then **Check for updates**, then **Open the download page**, and download `CarmenStickyNotesSetup.exe`. Or get it from GitHub Releases (Install it, step 1). Run it over Munar Notes. Setup asks you to quit Munar Notes first if it is running. Windows keeps one entry for the program, now named Carmen Sticky Notes. If Munar Notes was in a folder named `Munar Notes`, Setup offers the folder beside it, for example `D:\Carmen Sticky Notes`, and removes the old program files. The old Munar Notes shortcuts are removed too.
 
 On its first start Carmen Sticky Notes copies your notes and settings from `%LOCALAPPDATA%\Munar Notes\` and checks the copy. The old folder is not changed. It stays as a backup until you delete it yourself.
 
 **From older versions.** Version 2.0.0 was one file with no installer, and Simple Sticky Notes too. Install Carmen Sticky Notes and start it once. It copies your notes and settings by itself, one time. The old notes file stays where it was, as a backup. Then delete the old exe file and its shortcut.
 
 If you used more than one of the old programs, the notes of all of them are brought together. No note is left behind and no note is there twice.
-
-## Download
-
-Get `CarmenStickyNotesSetup.exe` from [GitHub Releases](https://github.com/Trozovka/carmen-sticky-notes/releases/latest).
-
-Questions and ideas: hello@captainmunar.com
 
 ## For developers
 
@@ -195,5 +186,3 @@ You may read, build, change and share this code. If you pass on or publish a cha
 Versions before 2.0.0 were under the MIT licence, and those copies stay under it.
 
 The name Carmen Sticky Notes, the Carmen logo and the icon are not covered by the licence. A changed version must use its own name and icon.
-
-Keywords: Carmen Sticky Notes, Munar Notes, sticky notes app for Windows, sticky notes Windows 10 and 11, notes app for Windows, desktop notes, always on top notes, pinned notes, search notes, keyboard shortcuts, fast notes app, notes for students, notes for seafarers, open source notes app, offline notes, free notes app, no account, Python PySide6.

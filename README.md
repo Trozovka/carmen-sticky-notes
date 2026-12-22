@@ -2,11 +2,11 @@
 
 Sticky notes and a notes list for Windows, with search. Free, open source, offline, no account.
 
-Formerly Munar Notes (and Simple Sticky Notes before version 2.0.0).
+Earlier versions had another name. Your notes come over by themselves: see "If you used an older version" below.
 
 Part of the Carmen tools for land and office work. By John Winsome Munar, Master Mariner. [captainmunar.com](https://captainmunar.com)
 
-Keywords: Carmen Sticky Notes, Munar Notes, sticky notes app for Windows, sticky notes Windows 10 and 11, notes app for Windows, desktop notes, always on top notes, pinned notes, search notes, keyboard shortcuts, fast notes app, notes for students, notes for seafarers, open source notes app, offline notes, free notes app, no account, Python PySide6.
+Keywords: Carmen Sticky Notes, sticky notes app for Windows, sticky notes Windows 10 and 11, notes app for Windows, desktop notes, always on top notes, pinned notes, search notes, keyboard shortcuts, fast notes app, notes for students, notes for seafarers, open source notes app, offline notes, free notes app, no account, Python PySide6.
 
 <img src="assets/carmen-icon-512.png" width="96" alt="Carmen Sticky Notes icon">
 
@@ -90,13 +90,21 @@ The notes are not in the program folder. An update or an uninstall does not touc
 
 ### If you used an older version
 
-**From Munar Notes.** In Munar Notes, click the gear, then **Check for updates**, then **Open the download page**, and download `CarmenStickyNotesSetup.exe`. Or get it from GitHub Releases (Install it, step 1). Run it over Munar Notes. Setup asks you to quit Munar Notes first if it is running. Windows keeps one entry for the program, now named Carmen Sticky Notes. If Munar Notes was in a folder named `Munar Notes`, Setup offers the folder beside it, for example `D:\Carmen Sticky Notes`, and removes the old program files. The old Munar Notes shortcuts are removed too.
+Earlier versions of this program had another name. Your notes are safe in every case below. Nothing is deleted from the old folders.
 
-On its first start Carmen Sticky Notes copies your notes and settings from `%LOCALAPPDATA%\Munar Notes\` and checks the copy. The old folder is not changed. It stays as a backup until you delete it yourself.
+**From version 2.2.0 (the one with an installer).** In the old program, click the gear, then **Check for updates**, then **Open the download page**, and download `CarmenStickyNotesSetup.exe`. Or get it from GitHub Releases (Install it, step 1). Run it over the old program. Setup asks you to quit the old program first if it is running. Windows keeps one entry for the program, now named Carmen Sticky Notes. Setup may offer a new folder beside the old one, for example `D:\Carmen Sticky Notes`. It removes the old program files and the old shortcuts.
 
-**From older versions.** Version 2.0.0 was one file with no installer, and Simple Sticky Notes too. Install Carmen Sticky Notes and start it once. It copies your notes and settings by itself, one time. The old notes file stays where it was, as a backup. Then delete the old exe file and its shortcut.
+On its first start Carmen Sticky Notes copies your notes and settings from the older version's folder and checks the copy:
 
-If you used more than one of the old programs, the notes of all of them are brought together. No note is left behind and no note is there twice.
+```
+%LOCALAPPDATA%\Munar Notes\
+```
+
+The old folder is not changed. It stays as a backup until you delete it yourself.
+
+**From versions before that.** They were one exe file with no installer. Install Carmen Sticky Notes and start it once. It copies your notes and settings by itself, one time. The old notes file stays where it was, as a backup. Then delete the old exe file and its shortcut.
+
+If you used more than one of the older versions, the notes of all of them are brought together. No note is left behind and no note is there twice.
 
 ## For developers
 

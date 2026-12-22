@@ -41,7 +41,8 @@ check(not shown_old, f"the old name is shown nowhere else: {shown_old}")
 
 readme = texts[ROOT / "README.md"]
 check(readme.startswith("# Carmen Sticky Notes"), "the README is for Carmen Sticky Notes")
-check("Formerly Munar Notes (and Simple Sticky Notes before version 2.0.0)." in readme, "the README says the old names")
+check("Earlier versions had another name." in readme and "%LOCALAPPDATA%\\Munar Notes\\" in readme,
+      "the README says there were older versions and where their notes are")
 for line in (
     "GPLv3",
     "You may read, build, change and share this code.",

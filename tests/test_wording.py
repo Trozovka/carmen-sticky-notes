@@ -61,7 +61,7 @@ for line in (
     "%LOCALAPPDATA%\\Carmen Sticky Notes\\notes_data.json",
     "The app does not start with Windows.",
     "Keywords: ",
-    "## Download",
+    "### Install it",
     "## For developers",
     "## Licence",
     "releases/latest",
@@ -84,7 +84,7 @@ check(all(part in spec for part in ("QtWebEngine", "QtQml", "QtQuick", "Qt3D", "
                                     "opengl32sw.dll")), "parts of Qt the app does not use are left out")
 for line in (
     "AppName=Carmen Sticky Notes",
-    "AppVersion=2.3.1",
+    "AppVersion=2.4.0",
     "AppPublisher=John Winsome Munar",
     "AppPublisherURL=https://captainmunar.com",
     "DefaultDirName={autopf}\\Carmen Sticky Notes",
@@ -112,7 +112,7 @@ check('RUNNING_NAME = "CarmenStickyNotes.Running"' in texts[ROOT / "stickynotes"
       "the running program holds the name the installer asks for")
 from stickynotes import __version__  # noqa: E402
 
-check(__version__ == "2.3.1", "the version is 2.3.1")
+check(__version__ == "2.4.0", "the version is 2.4.0")
 check('StringStruct("FileDescription", "Carmen Sticky Notes")' in spec and 'StringStruct("ProductName", "Carmen Sticky Notes")' in spec
       and "version=FILE_DETAILS" in spec and "stickynotes/__init__.py" in spec,
       "the file details of the exe say Carmen Sticky Notes and take the version from the app")

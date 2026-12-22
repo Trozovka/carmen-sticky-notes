@@ -78,6 +78,10 @@ Click the gear at the top right.
 - It opens fast. Only one copy of the app runs: if you start it again, the running copy shows its window.
 - The app goes online only when you click "Check for updates".
 
+### New in 2.4.0
+
+- New program icon.
+
 ### Where the notes are kept
 
 On your computer only, in this file:

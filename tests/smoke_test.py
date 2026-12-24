@@ -406,7 +406,7 @@ check("About has the link to the source code under its new name",
 check("the website and the email can be clicked",
       'href="https://captainmunar.com"' in about.website_label.text() and about.website_label.openExternalLinks()
       and 'href="mailto:hello@captainmunar.com"' in about.email_label.text() and about.email_label.openExternalLinks())
-check("the version is 2.4.0", __version__ == "2.4.0")
+check("the version is 2.4.1", __version__ == "2.4.1")
 manager._save_timer.stop()
 manager.tray.hide()
 print(f"\nAll {passed} checks passed. Version {__version__}.")

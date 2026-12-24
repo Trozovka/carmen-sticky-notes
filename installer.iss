@@ -12,8 +12,8 @@
 ; entry in "Apps"), also over Munar Notes 2.2.0. Never change it.
 AppId={{B521AA0F-45BC-466C-924E-73EA27DF0772}
 AppName=Carmen Sticky Notes
-AppVersion=2.4.0
-AppVerName=Carmen Sticky Notes 2.4.0
+AppVersion=2.4.1
+AppVerName=Carmen Sticky Notes 2.4.1
 AppPublisher=John Winsome Munar
 AppPublisherURL=https://captainmunar.com
 AppSupportURL=https://captainmunar.com
@@ -21,7 +21,7 @@ DefaultDirName={autopf}\Carmen Sticky Notes
 DefaultGroupName=Carmen Sticky Notes
 UninstallDisplayIcon={app}\CarmenStickyNotes.exe
 UninstallDisplayName=Carmen Sticky Notes
-VersionInfoVersion=2.4.0
+VersionInfoVersion=2.4.1
 VersionInfoDescription=Carmen Sticky Notes Setup
 VersionInfoProductName=Carmen Sticky Notes
 VersionInfoCopyright=Copyright (C) 2026 John Winsome Munar

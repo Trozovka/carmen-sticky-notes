@@ -68,6 +68,12 @@ check(len(notebook.visible_notes(notes, "")) == 6 and len(notebook.visible_notes
       "an empty search shows every note")
 check([n["id"] for n in notebook.search_notes([{"id": "s", "text": "Straße"}], "STRASSE")] == ["s"],
       "letters of other languages match too")
+crew = [{"id": "p", "text": "Bosun Peña, Cadet Muñoz"}, {"id": "q", "text": "AB PENA relief"}]
+check([n["id"] for n in notebook.search_notes(crew, "PENA")] == ["p", "q"], "PENA finds Peña: accents do not count")
+check([n["id"] for n in notebook.search_notes(crew, "peña")] == ["p", "q"], "peña finds PENA too")
+check([n["id"] for n in notebook.search_notes([{"id": "c", "text": "Cafe\u0301 on deck"}], "CAFE")] == ["c"],
+      "an accent typed as its own sign does not count either")
+check(notebook.find_places("Bosun Peña 🙂 peña", "PENA") == [(6, 10), (13, 17)], "the places of the word, with accents")
 many = [{"id": str(i), "updated_at": i, "text": f"note {i} " + "word " * 200} for i in range(5000)]
 start = time.perf_counter()
 hits = notebook.visible_notes(many, "note 4999")

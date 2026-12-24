@@ -4,6 +4,7 @@ title, the order (pinned first, then last changed) and the search.
 This file is free of Qt, so it is fast to load and can be tested without a screen."""
 
 import time
+import unicodedata
 
 EMPTY_TITLE = "(empty note)"
 TITLE_MAX = 80
@@ -78,15 +79,42 @@ def sort_notes(notes):
     return sorted(notes, key=lambda n: (0 if n.get("pinned") else 1, -float(n.get("updated_at") or 0)))
 
 
+def fold(text) -> str:
+    """Text as the search sees it: small letters and no accents, so that PENA
+    finds Peña and peña finds PENA."""
+    decomposed = unicodedata.normalize("NFKD", str(text).casefold())
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
+
+
+def find_places(text, word):
+    """Where `word` stands in `text`, as the search sees it (see fold): a list of
+    (start, end) places in `text`."""
+    target = fold(word)
+    if not target:
+        return []
+    folded, origin = [], []
+    for i, ch in enumerate(text):
+        part = fold(ch)
+        folded.append(part)
+        origin.extend([i] * len(part))
+    folded = "".join(folded)
+    places, at = [], folded.find(target)
+    while at >= 0:
+        places.append((origin[at], origin[at + len(target) - 1] + 1))
+        at = folded.find(target, at + len(target))
+    return places
+
+
 def search_notes(notes, query):
     """The notes that hold every word of `query`, in the title or in the text.
-    Capital and small letters count as the same. An empty search gives every note."""
-    words = (query or "").casefold().split()
+    Capital and small letters count as the same, and so do letters with and
+    without accents. An empty search gives every note."""
+    words = fold(query or "").split()
     if not words:
         return list(notes)
     found = []
     for note in notes:
-        text = note_text(note).casefold()
+        text = fold(note_text(note))
         if all(word in text for word in words):
             found.append(note)
     return found

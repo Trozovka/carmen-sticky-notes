@@ -417,15 +417,20 @@ class NoteEditor(QWidget, NoteFormatting):
         marks = []
         if self.note_id is not None and self._marked:
             document = self.body.document()
+            plain = document.toPlainText()
+
+            def qt_place(i):  # Qt counts a letter outside the basic set (an emoji) as two
+                return len(plain[:i].encode("utf-16-le")) // 2
             for word in self._marked:
-                cursor = document.find(word, 0)
-                while not cursor.isNull() and len(marks) < 2000:
+                for start, end in notebook.find_places(plain, word)[:2000 - len(marks)]:
+                    cursor = QTextCursor(document)
+                    cursor.setPosition(qt_place(start))
+                    cursor.setPosition(qt_place(end), QTextCursor.KeepAnchor)
                     mark = QTextEdit.ExtraSelection()
                     mark.cursor = cursor
                     mark.format.setBackground(QColor(FOUND_PAPER))
                     mark.format.setForeground(QColor(FOUND_INK))
                     marks.append(mark)
-                    cursor = document.find(word, cursor)
         self.body.setExtraSelections(marks)
 
     def marked_count(self):

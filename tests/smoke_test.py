@@ -282,6 +282,9 @@ check("How to use tells about the list, search, pin, sticky notes, colours, Undo
                                     "Keep on top, the pin at the top left", "colour button", "Undo", "Ctrl+N: New note",
                                     "Ctrl+F: Search", "Ctrl+Tab: Next note", "Ctrl+W: Close the window",
                                     "Double-click the icon", str(tmp), "Only one copy")))
+check("How to use says to quit from the icon by the clock before a backup copy is put back, and why",
+      "To put a backup copy back, first quit Carmen Sticky Notes: right-click the icon next to the clock, then Quit."
+      in page and "its next save writes over the copy" in page)
 check("the small windows have a teal header with white letters",
       "panelHeader" in how.styleSheet() and theme.LOOK["teal"] in how.styleSheet()
       and how.header.objectName() == "panelHeader" and bool(how.windowFlags() & Qt.FramelessWindowHint))

@@ -112,7 +112,10 @@ def how_to_sections(data_path):
         (
             "Where the notes are kept",
             f"On this computer only, in this file:\n{data_path}\n"
-            "Nothing is sent to the internet. Copy this file if you want a backup.",
+            "Nothing is sent to the internet. Copy this file if you want a backup.\n"
+            f"To put a backup copy back, first quit {APP_NAME}: right-click the icon next to the clock, "
+            f"then Quit. Then put the copy in place and start {APP_NAME} again. "
+            "While it runs, it does not read the file again, and its next save writes over the copy.",
         ),
         (
             "One copy only",

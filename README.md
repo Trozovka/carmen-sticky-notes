@@ -90,6 +90,8 @@ On your computer only, in this file:
 
 Copy this file if you want a backup. The app also keeps the save before the last one beside it, as `notes_data.json.bak`.
 
+To put a backup copy back, first quit Carmen Sticky Notes: right-click the icon next to the clock, then Quit. Then put the copy in place and start the app again. While it runs, it does not read the file again, and its next save writes over the copy.
+
 The notes are not in the program folder. An update or an uninstall does not touch them.
 
 ### If you used an older version

@@ -10,6 +10,7 @@ from PySide6.QtGui import (
     QColor,
     QFont,
     QFontMetrics,
+    QGuiApplication,
     QKeySequence,
     QPainter,
     QPen,
@@ -36,7 +37,7 @@ from PySide6.QtWidgets import (
 )
 
 from . import APP_NAME, icons, notebook, theme
-from .chrome import connected_screens, icon_size, main_screen, place_on_screen, styled_menu
+from .chrome import connected_screens, fit_inside, icon_size, main_screen, place_on_screen, styled_menu
 from .editing import (
     DEFAULT_FONT_FAMILY,
     DEFAULT_FONT_SIZE,
@@ -576,6 +577,44 @@ class MainWindow(QWidget):
         self._state_timer.setInterval(400)
         self._state_timer.timeout.connect(self._keep_state)
 
+        # A screen added, taken away or changed (resolution, taskbar): the
+        # window is put back inside the free part of its screen.
+        self._screen_timer = QTimer(self)
+        self._screen_timer.setSingleShot(True)
+        self._screen_timer.setInterval(300)
+        self._screen_timer.timeout.connect(self.keep_on_screen)
+        gui = QGuiApplication.instance()
+        if gui is not None:
+            gui.screenAdded.connect(self._watch_screen)
+            gui.screenRemoved.connect(self._screens_changed)
+            for screen in gui.screens():
+                self._watch_screen(screen)
+
+    def _watch_screen(self, screen):
+        screen.availableGeometryChanged.connect(self._screens_changed)
+        self._screens_changed()
+
+    def _screens_changed(self, *_args):
+        self._screen_timer.start()
+
+    def keep_on_screen(self):
+        """Keeps the whole window, its lower edge too, inside the free part of the
+        screen it is on (not under the taskbar). A maximised window is left alone."""
+        special = self.windowState() & (Qt.WindowMaximized | Qt.WindowMinimized | Qt.WindowFullScreen)
+        if not self.isVisible() or special:
+            return
+        frame = self.frameGeometry()
+        screen = QGuiApplication.screenAt(frame.center()) or QGuiApplication.screenAt(frame.topLeft())
+        area = screen.availableGeometry() if screen is not None else main_screen()
+        fitted = fit_inside(frame, area)
+        if fitted == frame:
+            return
+        if fitted.size() != frame.size():
+            self.setMinimumSize(min(self.minimumWidth(), self.width() - frame.width() + fitted.width()),
+                                min(self.minimumHeight(), self.height() - frame.height() + fitted.height()))
+            self.resize(self.width() - frame.width() + fitted.width(), self.height() - frame.height() + fitted.height())
+        self.move(fitted.topLeft())
+
     # ---------- parts ----------
     def _build(self):
         column = QVBoxLayout(self)
@@ -1090,6 +1129,8 @@ class MainWindow(QWidget):
                 self.showMaximized()
             else:
                 self.show()
+                self.keep_on_screen()
+                self._screen_timer.start()  # once more when Windows has put the frame on
         elif self.isMinimized():
             self.setWindowState((self.windowState() & ~Qt.WindowMinimized) | Qt.WindowActive)
             self.show()

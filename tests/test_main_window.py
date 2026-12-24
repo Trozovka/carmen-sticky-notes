@@ -16,13 +16,13 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtCore import QRect, Qt  # noqa: E402
 from PySide6.QtGui import QFont, QFontDatabase, QFontInfo  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QPushButton, QToolButton  # noqa: E402
 
 from stickynotes import APP_NAME, icons, storage, theme  # noqa: E402
-from stickynotes.chrome import main_screen  # noqa: E402
+from stickynotes.chrome import fit_inside, main_screen  # noqa: E402
 from stickynotes.fonts import load_note_fonts  # noqa: E402
 from stickynotes.main_window import COMPACT_BELOW, DEFAULT_SIZE, MIN_SIZE, MainWindow  # noqa: E402
 from stickynotes.note_manager import NoteManager  # noqa: E402
@@ -502,6 +502,29 @@ fourth = NoteManager(app, data_path=tmp, tray=False)
 fourth.settings = {"main_window": "not a dict"}
 fourth_main = fourth._main_window()
 check("odd saved values do not stop the window", fourth_main.width() >= MIN_SIZE.width() and area.contains(fourth_main.pos()))
+# ----- the window stays inside the free part of the screen -----
+sixth = NoteManager(app, data_path=tmp, tray=False)
+sixth.settings = {"main_window": {"x": area.left() + 40, "y": area.bottom() - 120, "width": 700, "height": 500,
+                                  "maximized": False}}
+sixth_main = sixth._main_window()
+check("a place with the lower edge under the taskbar keeps its top strip on the screen (as before)",
+      sixth_main.geometry().bottom() > area.bottom())
+sixth_main.show_front()
+app.processEvents()
+check("at the start the whole window is moved up into the free part of the screen",
+      area.contains(sixth_main.frameGeometry()) and sixth_main.height() == 500)
+sixth_main.move(area.right() - 200, area.bottom() - 50)
+app.processEvents()
+sixth_main._screens_changed()
+sixth._save_timer.stop()
+sixth_main._screen_timer.timeout.emit()
+app.processEvents()
+check("after a screen change the window is put back inside the free part of the screen",
+      area.contains(sixth_main.frameGeometry()))
+check("a window bigger than the free part is made smaller to fit",
+      fit_inside(QRect(-50, -50, area.width() + 300, area.height() + 300), area) == area)
+sixth_main._screen_timer.stop()
+sixth_main.hide()
 fifth = NoteManager(app, data_path=tmp, tray=False)
 fifth.settings = {"main_window": {"x": 10, "y": 10, "width": 700, "height": 500, "maximized": True}}
 fifth_main = fifth._main_window()

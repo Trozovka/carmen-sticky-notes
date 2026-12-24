@@ -40,6 +40,16 @@ def place_on_screen(rect: QRect, screens, primary: QRect) -> QPoint:
     return QPoint(x, y)
 
 
+def fit_inside(frame: QRect, area: QRect) -> QRect:
+    """`frame` (the whole window, title bar included) moved, and made smaller
+    only when it is bigger, so that it lies wholly inside `area`: the free part
+    of a screen, without the taskbar."""
+    width, height = min(frame.width(), area.width()), min(frame.height(), area.height())
+    x = min(max(frame.left(), area.left()), area.left() + area.width() - width)
+    y = min(max(frame.top(), area.top()), area.top() + area.height() - height)
+    return QRect(x, y, width, height)
+
+
 def connected_screens():
     return [s.availableGeometry() for s in QGuiApplication.screens()]
 

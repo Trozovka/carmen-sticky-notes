@@ -78,6 +78,13 @@ Click the gear at the top right.
 - It opens fast. Only one copy of the app runs: if you start it again, the running copy shows its window.
 - The app goes online only when you click "Check for updates".
 
+### New in 2.4.1
+
+- The window stays above the taskbar, so "Note deleted. Undo" is always in sight.
+- Search finds Peña when you type PENA: letters with and without accents count as the same.
+- How to use says to quit the program before putting a backup copy back.
+- About has a "Support this app" link.
+
 ### New in 2.4.0
 
 - New program icon.

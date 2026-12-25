@@ -26,6 +26,8 @@ from .chrome import Panel, main_screen
 WEBSITE_URL = "https://captainmunar.com"
 CONTACT_EMAIL = "hello@captainmunar.com"
 SOURCE_URL = "https://github.com/Trozovka/carmen-sticky-notes"
+# GitHub Sponsors and Ko-fi are on this page, so the app holds one address that never goes stale.
+SUPPORT_URL = "https://captainmunar.com/support/"
 # Windows cannot hand a very long mailto link to the mail program, so the text is kept short.
 SUGGEST_MAX = 1200
 WHAT_IT_IS = "Notes that stay on your desktop. They are kept on this computer only."
@@ -331,10 +333,14 @@ class AboutPanel(Panel):
         self.source_label = self.label("")
         self.source_label.setOpenExternalLinks(True)
         self.body.addWidget(self.source_label)
+        self.support_label = self.label("")
+        self.support_label.setOpenExternalLinks(True)
+        self.body.addWidget(self.support_label)
         link = f'style="color: {theme.LOOK["teal"]};"'
         self.website_label.setText(f'Website: <a {link} href="{WEBSITE_URL}">{WEBSITE_URL}</a>')
         self.email_label.setText(f'Email: <a {link} href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>')
         self.source_label.setText(f'Source code: <a {link} href="{SOURCE_URL}">{SOURCE_URL.split("//")[1]}</a>')
+        self.support_label.setText(f'<a {link} href="{SUPPORT_URL}">Support this app</a>')
         self.finish()
 
 

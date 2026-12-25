@@ -396,6 +396,7 @@ check("About has the agreed lines and nothing else", lines == [
     about.email_label.text(),
     "Open source, GPLv3",
     about.source_label.text(),
+    about.support_label.text(),
 ])
 check("About shows the Carmen logo with the program name",
       not about.name_label.pixmap().isNull() and about.name_label.accessibleName() == "Carmen Sticky Notes"
@@ -406,6 +407,9 @@ check("About has the link to the source code under its new name",
 check("the website and the email can be clicked",
       'href="https://captainmunar.com"' in about.website_label.text() and about.website_label.openExternalLinks()
       and 'href="mailto:hello@captainmunar.com"' in about.email_label.text() and about.email_label.openExternalLinks())
+check("Support this app opens the support page in the browser",
+      'href="https://captainmunar.com/support/">Support this app</a>' in about.support_label.text()
+      and about.support_label.openExternalLinks())
 check("the version is 2.4.1", __version__ == "2.4.1")
 manager._save_timer.stop()
 manager.tray.hide()
